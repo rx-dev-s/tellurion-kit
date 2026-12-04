@@ -100,11 +100,12 @@ POSIX 端的等价刀（`limitSupport()` 的 `open_files` 改 `unsupported` 但 
 ## 7. 版本与基线
 
 - `docs/api-surface.txt`：**+19 行（311 → 330）**，`-update` 实测。
-- `CHANGELOG.md`：`## [Unreleased]` 新增 MINOR 条目。
+- `CHANGELOG.md`：`## [v0.8.0] - 2026-12-04` 一节（原 `[Unreleased]` 内容已搬入）。
+- `README.md`：兼容矩阵新增 `v0.8` 行（明确标注 **tag 未打**）、`v0.8.0` 发版前后置段落。
 - `docs/api-schema.md` §1 `sandbox` 行、`docs/TASKS.md`（单号 + 六字段 + 实测 + 破坏验证）。
 - `docs/SCOPE.md` **不改**：无新包、包边界未动（符号级登记只落 `api-surface.txt`）。
 - 应发 **`v0.8.0`**（MINOR）；**未**推 tag、**未**改 contracts / core / agent 的 pin。
-- 发版时还需按 README「发版流程」补兼容矩阵 `v0.8` 行并把 `[Unreleased]` 内容搬进 `## [v0.8.0] - …`。
+- 发版动作（annotated tag 打在 `main` 上并 push、仓外 `go get` 实测）**尚未执行**，按点名纪律另行进行。
 
 ## 8. 前提核实与非目标
 

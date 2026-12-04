@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [v0.8.0] - 2026-12-04
+
 ### 新增（MINOR：沙箱能力声明 `SandboxCapabilities`，E-V39-3 / I-V39.P3）
 
 - **E-V39-3（2026-12-04）**：`sandbox/runner` 新增机器可读的能力声明
@@ -31,7 +33,7 @@
 - **只增不改**：`Run` / `Limits` / `Options` / `Runner` 行为与签名一行未动；Windows 内部函数
   `unenforceableOnWindows` 并入 `unenforceableLimits`（未导出，消费方无感）。导出面基线
   `docs/api-surface.txt` 311 → 330 行（+19）。
-- **应发版本**：`v0.8.0`（MINOR）。未推 tag、未改 consumer pin。
+- **应发版本**：`v0.8.0`（MINOR）。版本节与兼容矩阵 `v0.8` 行已入账；tag 待打（本批未推远端），未改 consumer pin。
 
 ## [v0.7.0] - 2026-12-01
 
