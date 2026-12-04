@@ -8,6 +8,31 @@
 
 ## [Unreleased]
 
+### 新增（MINOR：沙箱能力声明 `SandboxCapabilities`，E-V39-3 / I-V39.P3）
+
+- **E-V39-3（2026-12-04）**：`sandbox/runner` 新增机器可读的能力声明
+  `SandboxCapabilities() Declaration`，把 `runner.go` 威胁模型注释里的事实变成可被消费方与门禁读取的数据。
+  `network` / `filesystem_chroot` / `syscall_filter` 在**所有平台**都是 `unsupported`——不是「尚未实现」：
+  三者分别需要网络命名空间、chroot/CAP_SYS_ADMIN、seccomp-bpf，本包不使用这些内核设施，因此
+  **如实声明、不补能力**。已实现的限制按平台如实声明为 `supported` / `partial` / `conditional`：
+  POSIX 的 `memory` / `cpu_seconds` / `open_files` / `file_size` 为 `supported`，`process_count` 为
+  `conditional`（依赖 `/bin/sh` 有 `ulimit -u`，dash 没有，缺则 fail-closed）；
+  Windows 的 `memory` / `cpu_seconds` / `process_count` 为 `partial`（Job Object 生效但有实测偏差，
+  见各条 `Detail`），`open_files` / `file_size` 为 `unsupported`（Job Object 无对应能力），
+  `process_group` 为 `conditional`（无 Setsid 等价物，仅当请求了限制、创建了 `KILL_ON_JOB_CLOSE`
+  Job Object 时子进程才不会活过守护进程）。`timeout` 全平台 `supported`。
+- **声明与行为同源（不是注释）**：per-`Limits` 条目由各平台 `limitSupport()` 表渲染，
+  `prepareArgv()` 的拒绝集合由**同一张表**派生的 `unenforceableLimits()` 决定——「声明不支持」与
+  「运行时不接受、或走 `WithAllowUnenforcedLimits` 时如实报告为已丢弃」是一个事实。POSIX
+  `prepareArgv()` 另加 fail-closed 一致性检查：若某能力被声明 `unsupported` 却仍会被套用，直接拒绝运行。
+- **判据**：新增 `TestCapabilityDeclared`（逐平台**字面值**断言十条能力 + JSON 形状可序列化，不拿声明
+  自证声明）与 `TestCapabilityDeclarationMatchesRuntime`（逐 `Limits` 字段驱动 `prepareArgv`，对齐声明、
+  并校验 opt-in 只降级声明为 `unsupported` 的那一子集）。既有 `TestRun_` 行为用例一条未动。
+- **只增不改**：`Run` / `Limits` / `Options` / `Runner` 行为与签名一行未动；Windows 内部函数
+  `unenforceableOnWindows` 并入 `unenforceableLimits`（未导出，消费方无感）。导出面基线
+  `docs/api-surface.txt` 311 → 330 行（+19）。
+- **应发版本**：`v0.8.0`（MINOR）。未推 tag、未改 consumer pin。
+
 ## [v0.7.0] - 2026-12-01
 
 ### 新增（MINOR：HMM 隐马尔可夫估计与稳定性判定，I-V08.P2/P6）

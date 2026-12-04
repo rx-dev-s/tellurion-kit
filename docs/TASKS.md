@@ -1,7 +1,7 @@
 ---
 status: active
-last-verified: 2026-12-01
-verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-HMM-ESTIMATOR` 收口 ✅——`statistics/process/hmm.go`（`I-V08.P2/P6`：Baum-Welch + BIC 选状态数 + 因果滤波 + 滚动重估）落码，`TestHMMFit` / `TestHMMStability` 真跑命中、本包覆盖 89.7%、五条破坏验证真做真还原（`%TEMP%` 副本）、稳定性报告落 `reports/v2/E-V08-2/`；`I-V08.P1/P3/P4/P5` 落点在 core / analytics 已登记为重开条件。此前：2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`statistics/process`（`I-V06.P1/P2`：GBM/OU 闭式估计 + 诊断）落码，`TestParameterRecovery` / `TestDiagnostics` 真跑命中、全包覆盖 92.1%、四条破坏验证真做真还原；`I-V06.P3/P4/P5` 落点在 core 已登记为重开条件；原文与施工记录移入归档。此前：2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 **86.4%**，CI 门 = 实测 - 5 点 = **81%**（`go tool cover -func` 语句加权）；破坏验证：删 `tools/check_surface_freeze/main_test.go` ⇒ **77%** 门红 EXIT=1，还原 ⇒ 86.4% EXIT=0；`AGENTS.md` §2 已写明阈值与来源；原文与施工记录移入归档。此前：2026-11-13 五角审查档 4 立单（只立单不施工）——新立 `KIT-COVERAGE-FLOOR`；此前：2026-11-12 库存三单全部收口——KIT-DEP-SECURITY-BUMP（govulncheck EXIT=0 / 破坏验证真做真还原 / 发版 `v0.4.0`）、KIT-SURFACE-FREEZE（导出面基线 272 行 / 两向破坏验证 / CI 接线）、KIT-REQUESTID-STDLIB（stdlib 中间件 4 条单测 / 删透传即红 / 发版 `v0.5.0`）；同日台账卫生批次将三条原文逐字移入归档并补检索索引行；此前 2026-11-11 全面审查 W7 台账立单（A5 授权）——新立 3 条六字段单，证据坐标引 ODR-069/072（`tellurion-docs:docs/archive/odr/`）；`KIT-DEP-SECURITY-BUMP` 是 `tellurion:X-DEP-BUMP-CONSUMERS` 的前置
+last-verified: 2026-12-04
+verified-by: 2026-12-04 v2.0 W5 `AGENT-V2-W5-MCP-SANDBOX-NETWORK-DECLARATION` 收口 ✅——`sandbox/runner` 新增机器可读能力声明 `SandboxCapabilities()`（`network` / `filesystem_chroot` / `syscall_filter` 全平台 `unsupported`），声明与运行时拒绝由同一张 `limitSupport()` 表派生，`TestCapabilityDeclared` / `TestCapabilityDeclarationMatchesRuntime` 真跑命中、两刀破坏验证真做真还原，应发 `v0.8.0`（未推 tag）；证据 `reports/v2/E-V39-3/`。此前：2026-12-01 v2.0 W4 `KIT-V2-W4-HMM-ESTIMATOR` 收口 ✅——`statistics/process/hmm.go`（`I-V08.P2/P6`：Baum-Welch + BIC 选状态数 + 因果滤波 + 滚动重估）落码，`TestHMMFit` / `TestHMMStability` 真跑命中、本包覆盖 89.7%、五条破坏验证真做真还原（`%TEMP%` 副本）、稳定性报告落 `reports/v2/E-V08-2/`；`I-V08.P1/P3/P4/P5` 落点在 core / analytics 已登记为重开条件。此前：2026-12-01 v2.0 W4 `KIT-V2-W4-PROCESS-ESTIMATOR` 收口 ✅——`statistics/process`（`I-V06.P1/P2`：GBM/OU 闭式估计 + 诊断）落码，`TestParameterRecovery` / `TestDiagnostics` 真跑命中、全包覆盖 92.1%、四条破坏验证真做真还原；`I-V06.P3/P4/P5` 落点在 core 已登记为重开条件；原文与施工记录移入归档。此前：2026-11-13 `KIT-COVERAGE-FLOOR` 收口 ✅——本机全量实测 **86.4%**，CI 门 = 实测 - 5 点 = **81%**（`go tool cover -func` 语句加权）；破坏验证：删 `tools/check_surface_freeze/main_test.go` ⇒ **77%** 门红 EXIT=1，还原 ⇒ 86.4% EXIT=0；`AGENTS.md` §2 已写明阈值与来源；原文与施工记录移入归档。此前：2026-11-13 五角审查档 4 立单（只立单不施工）——新立 `KIT-COVERAGE-FLOOR`；此前：2026-11-12 库存三单全部收口——KIT-DEP-SECURITY-BUMP（govulncheck EXIT=0 / 破坏验证真做真还原 / 发版 `v0.4.0`）、KIT-SURFACE-FREEZE（导出面基线 272 行 / 两向破坏验证 / CI 接线）、KIT-REQUESTID-STDLIB（stdlib 中间件 4 条单测 / 删透传即红 / 发版 `v0.5.0`）；同日台账卫生批次将三条原文逐字移入归档并补检索索引行；此前 2026-11-11 全面审查 W7 台账立单（A5 授权）——新立 3 条六字段单，证据坐标引 ODR-069/072（`tellurion-docs:docs/archive/odr/`）；`KIT-DEP-SECURITY-BUMP` 是 `tellurion:X-DEP-BUMP-CONSUMERS` 的前置
 ---
 
 # TASKS — tellurion-kit 未完成项
@@ -91,6 +91,40 @@ verified-by: 2026-12-01 v2.0 W4 `KIT-V2-W4-HMM-ESTIMATOR` 收口 ✅——`stati
   下游 core `I-V08.P3/P4` 与 analytics `E-V08-3` 的 pin 门槛自此为 `v0.7.0`。
 - **挂起 / 外仓项**：`I-V08.P1/P3/P4`（core）与 `P5`（analytics）**不在本仓**，见 §二 跨仓指针的重开条件。
 
+
+#### AGENT-V2-W5-MCP-SANDBOX-NETWORK-DECLARATION · 沙箱能力声明 `SandboxCapabilities` [P0] ✅ 2026-12-04
+
+> **前提（2026-12-04）**：`tellurion-docs:docs/design/v2-0-implementation-design.md` §V-39（`I-V39.P3`）
+> 与 §3 `E-V39-3` 要求把「网络隔离不支持」变成机器可读事实；设计原文标注该项「门禁未建」。
+> 本仓此前无此单号（本次落码时一并补记）。
+
+- **① 目标**：让「沙箱不支持网络出网隔离 / 文件系统 chroot / syscall 过滤」成为消费方与门禁可读的数据，
+  而不是 `runner.go:53-65` 的注释；已实现的 timeout / memory / CPU / 进程限制按平台如实声明。
+- **② 上下文**：`sandbox/runner/runner.go` 威胁模型已写明三项 ❌（需网络命名空间 / CAP_SYS_ADMIN / seccomp-bpf），
+  POSIX 用 `sh -c 'ulimit …; exec'` 在子进程内套 rlimit，Windows 用 Job Object 且 `open_files` / `file_size`
+  无等价物，以拒绝而非静默丢弃处理（`ErrLimitsUnsupported` / `WithAllowUnenforcedLimits`）。
+- **③ 要求**：新增导出 `SandboxCapabilities() Declaration`（`Declaration.Platform` = `runtime.GOOS`，
+  条目 `Capability{Name,Support,Detail}`，`Support` ∈ `unsupported|supported|partial|conditional`）；
+  至少 `network=unsupported`、`filesystem_chroot=unsupported`、`syscall_filter=unsupported`；
+  限制类条目由**同一张** `limitSupport()` 表同时渲染声明与 `unenforceableLimits()` 拒绝集合（单事实，不双写）。
+- **④ 约束与非目标**：不改 `sandbox/runner` 既有隔离语义（不新增命名空间 / chroot / seccomp）；
+  不以「声明支持」来让门禁变绿；不碰 `statistics/process`；不推 tag、不改 consumer pin。
+- **⑤ 验收**：`go test ./sandbox/runner -run 'TestCapabilityDeclared|TestCapabilityDeclarationMatchesRuntime|TestRun_' -count=1 -v`、
+  `go test ./... -count=1`、`go run ./tools/check_scope` / `check_surface_freeze` / `check_release_matrix` 全 0；
+  两条破坏验证（`network` 声明改 `supported` ⇒ 红；断开声明与运行时的派生关系 ⇒ 红）逐字节还原后复绿。
+- **⑥ 边界**：能力声明归本仓（`sandbox/runner`）；消费方如何据此拒绝作业（如 MCP 沙箱选型）归 core / agent。
+- **落点**：`sandbox/runner/capability.go`（`Support` 闭集 + 十个 `Capability*` 名 + `Capability` / `Declaration` /
+  `SandboxCapabilities` / `Declaration.Get`）、`capability_test.go`、`rlimit_posix.go` / `rlimit_windows.go`
+  （各加 `limitSupport()` 与 `platformCapabilities()`；Windows `unenforceableOnWindows` 并入 `unenforceableLimits`）、
+  `runner.go` 威胁模型注释指向声明；`CHANGELOG.md`、`docs/api-surface.txt`（`-update`，311 → 330 行）、
+  `docs/api-schema.md` §1 的 `sandbox` 行。
+- **实测**（2026-12-04 本机 Windows/amd64, go1.26.11）：`go build ./...` / `go vet ./...` / `gofmt -l` 全 0；
+  `go test ./sandbox/runner -run 'TestCapabilityDeclared|TestCapabilityDeclarationMatchesRuntime|TestRun_' -count=1 -v`
+  全 PASS（含 `TestRun_JobObjectCPUTimeLimitIsEnforced` 4.46s）；`go test ./...` 全 0；
+  `check_surface_freeze` 首次报 `0 行消失 + 19 行新增`，`-update` 后 330 行逐行一致。
+- **破坏验证**：`reports/v2/E-V39-3/mutation.log`（刀 1 `network` → `supported` ⇒ `TestCapabilityDeclared` 红；
+  刀 2 删 `unenforceableLimits` 派生 ⇒ Windows 四红；逐字节还原后复绿）。
+- **应发版本**：`v0.8.0`（MINOR，只增）；本轮未推 tag、未改 consumer pin。
 
 ## 二、跨仓指针（不在本仓，勿双写）
 

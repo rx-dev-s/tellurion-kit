@@ -36,7 +36,7 @@ verified-by: 新增包（2026-12-01）：§1 增 `statistics/process` 行（v2.0
 | `authz` | route key → `Rule`（Public / AnyAuthenticated / Roles）+ 执法中间件 | API 保护（鉴权） | ✅ 已落地；**路由→角色的表由各服务维护**，未登记的变更端点 fail-closed（SCOPE §5 #4） |
 | `observability` | 私有 Prometheus registry（`Metrics`）+ 两个通用族（`http_client_requests_total` / `cache_hit_ratio`）+ `RegisterCollectors` 扩展点 + `/metrics` handler + request-id 贯穿（gin `RequestIDMiddleware` / **stdlib `net/http` `RequestIDHandler`** / `HTTPTransport`） | `/metrics`、跨服务追一个请求 | ✅ 已落地；**业务指标族不在本仓**——使用方自建 collector 经 `RegisterCollectors` 挂进来（SCOPE §5 #5）；**`/health` 不在本仓**（见 §5） |
 | `clock` | 可注入时钟（`ModeDeterministic` = VirtualClock / `ModeLive` = 墙钟） | 让"纯函数"可测试 | ✅ 已落地；模式名中性化（原 core 的 `ModeBacktest` → `ModeDeterministic`，SCOPE §5 #7）；**取值顺序是冻结契约**（`ModeDeterministic=0`、`ModeLive=1`，禁重排） |
-| `sandbox` | `staticcheck`（源码静态检查）+ `runner`（进程隔离与 rlimit / Job Object） | 策略沙箱 | ✅ 已落地；**`wasm` 子包留 core**（那是 WASM host，不是工具） |
+| `sandbox` | `staticcheck`（源码静态检查）+ `runner`（进程隔离与 rlimit / Job Object）+ **机器可读能力声明 `SandboxCapabilities()`**（`network` / `filesystem_chroot` / `syscall_filter` 恒为 `unsupported`；限制类按平台声明 `supported` / `partial` / `conditional`） | 策略沙箱 | ✅ 已落地；**`wasm` 子包留 core**（那是 WASM host，不是工具）；能力声明随 `E-V39-3`（`v0.8.0` 应发）新增，声明值由 `TestCapabilityDeclared` 与 `TestCapabilityDeclarationMatchesRuntime` 钉住 |
 | `db` | `BuildDSN` + `Connect` / `ConnectRedis` + `Migrate(ctx, Execer, statements)` | 各仓自己的 store | ✅ 已落地；**零 DDL、零迁移记录表**（SCOPE §5 #8） |
 
 ## 2. 错误码与 fail-closed 语义

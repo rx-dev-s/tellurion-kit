@@ -1,0 +1,122 @@
+# E-V39-3 mutation log — E-V39-3 沙箱能力声明
+# real run: 2026-12-04 18:20:17 ｜ go version go1.26.11 windows/amd64 ｜ Windows/amd64
+# work dir: %TEMP%\kit-e39-mut (repo copy, .git excluded); 共享工作树从未被改坏
+# 两刀都真做、真红、逐字节还原后真绿。
+
+=== BASELINE: go test ./sandbox/runner -count=1 ===
+ok  	github.com/ruoxizhnya/tellurion-kit/sandbox/runner	(exit 0, restored run below)
+
+=== KNIFE 1: rlimit_windows.go 把 CapabilityNetwork 的 Support 改成 SupportSupported ===
+# 命令: go test ./sandbox/runner -run TestCapabilityDeclared -count=1
+# 结果: exit 1（红）。判据 = TestCapabilityDeclared 的逐平台字面值断言。
+--- FAIL: TestCapabilityDeclared (0.00s)
+    capability_test.go:77: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/capability_test.go:77
+        	Error:      	Not equal: 
+        	            	expected: map[string]runner.Support{"cpu_seconds":"partial", "file_size":"unsupported", "filesystem_chroot":"unsupported", "memory":"partial", "network":"unsupported", "open_files":"unsupported", "process_count":"partial", "process_group":"conditional", "syscall_filter":"unsupported", "timeout":"supported"}
+        	            	actual  : map[string]runner.Support{"cpu_seconds":"partial", "file_size":"unsupported", "filesystem_chroot":"unsupported", "memory":"partial", "network":"supported", "open_files":"unsupported", "process_count":"partial", "process_group":"conditional", "syscall_filter":"unsupported", "timeout":"supported"}
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -5,3 +5,3 @@
+        	            	  (string) (len=6) "memory": (runner.Support) (len=7) "partial",
+        	            	- (string) (len=7) "network": (runner.Support) (len=11) "unsupported",
+        	            	+ (string) (len=7) "network": (runner.Support) (len=9) "supported",
+        	            	  (string) (len=10) "open_files": (runner.Support) (len=11) "unsupported",
+        	Test:       	TestCapabilityDeclared
+        	Messages:   	the declaration must match this platform's behaviour, item by item
+    capability_test.go:88: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/capability_test.go:88
+        	Error:      	Not equal: 
+        	            	expected: "unsupported"
+        	            	actual  : "supported"
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1,2 +1,2 @@
+        	            	-(runner.Support) (len=11) "unsupported"
+        	            	+(runner.Support) (len=9) "supported"
+        	            	 
+        	Test:       	TestCapabilityDeclared
+        	Messages:   	network is not implemented on any platform; declaring it supported would be a lie
+FAIL
+FAIL	github.com/ruoxizhnya/tellurion-kit/sandbox/runner	0.053s
+FAIL
+
+=== KNIFE 1 RESTORE: 从工作树复制回 rlimit_windows.go ===
+# sha256 = 1028CA12C0EEFB8A325BF7533BD945BB70A81152F23E4B0A8EB5AD9CCFE518F1 (与基线逐字节一致)
+# 命令: go test ./sandbox/runner -count=1  -> exit 0（绿）
+ok  	github.com/ruoxizhnya/tellurion-kit/sandbox/runner	1.820s
+
+=== KNIFE 2: capability.go 把 unenforceableLimits() 改成 return Limits{}（断开声明→运行时派生） ===
+# 命令: go test ./sandbox/runner -count=1
+# 结果: exit 1（红），6 条用例失败。注意 TestCapabilityDeclared 仍绿——
+#        声明值没变、变的是「声明是否驱动运行时」，这正是 TestCapabilityDeclarationMatchesRuntime 的职责。
+--- FAIL: TestRun_RunnerLevelLimitsAlsoRefuse (0.02s)
+    limits_windows_test.go:221: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/limits_windows_test.go:221
+        	Error:      	An error is expected but got nil.
+        	Test:       	TestRun_RunnerLevelLimitsAlsoRefuse
+--- FAIL: TestRun_LimitsAreEnforcedOrRefused (0.03s)
+    runner_test.go:511: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/runner_test.go:511
+        	Error:      	An error is expected but got nil.
+        	Test:       	TestRun_LimitsAreEnforcedOrRefused
+        	Messages:   	Windows cannot enforce a handle-count cap; it must refuse
+--- FAIL: TestUnenforceableLimitsOnWindows (0.00s)
+    limits_windows_test.go:47: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/limits_windows_test.go:47
+        	Error:      	Not equal: 
+        	            	expected: runner.Limits{CPUSeconds:0, MemoryBytes:0, OpenFiles:256, NumProcs:0, FileSize:1048576}
+        	            	actual  : runner.Limits{CPUSeconds:0, MemoryBytes:0, OpenFiles:0, NumProcs:0, FileSize:0}
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -3,5 +3,5 @@
+        	            	  MemoryBytes: (int64) 0,
+        	            	- OpenFiles: (int) 256,
+        	            	+ OpenFiles: (int) 0,
+        	            	  NumProcs: (int) 0,
+        	            	- FileSize: (int64) 1048576
+        	            	+ FileSize: (int64) 0
+        	            	 }
+        	Test:       	TestUnenforceableLimitsOnWindows
+        	Messages:   	only the handle-count and file-size caps have no Job Object equivalent
+--- FAIL: TestCapabilityDeclarationMatchesRuntime (0.00s)
+    capability_test.go:131: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/capability_test.go:131
+        	Error:      	Expected error with "runner: requested resource limits cannot be enforced here" in chain but got nil.
+        	Test:       	TestCapabilityDeclarationMatchesRuntime
+        	Messages:   	open_files is declared unsupported, so prepareArgv must refuse to run it
+--- FAIL: TestRun_AllowUnenforcedLimitsOptIn (0.03s)
+    limits_windows_test.go:271: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/limits_windows_test.go:271
+        	Error:      	Not equal: 
+        	            	expected: 1
+        	            	actual  : 0
+        	Test:       	TestRun_AllowUnenforcedLimitsOptIn
+        	Messages:   	the degradation must be observable, not silent
+--- FAIL: TestRun_RefusesUnenforceableLimitsOnWindows (0.03s)
+    limits_windows_test.go:204: 
+        	Error Trace:	C:/Users/ruoxi/AppData/Local/Temp/kit-e39-mut/sandbox/runner/limits_windows_test.go:204
+        	Error:      	An error is expected but got nil.
+        	Test:       	TestRun_RefusesUnenforceableLimitsOnWindows
+FAIL
+FAIL	github.com/ruoxizhnya/tellurion-kit/sandbox/runner	7.691s
+FAIL
+
+=== KNIFE 2 RESTORE: 从工作树复制回 capability.go ===
+# sha256 = FA695FF8F7986DC1CDF61B8A9BAD18BE3D96D93ADB0DD76211930998C04405F0 (与基线逐字节一致)
+# 命令: go test ./sandbox/runner -count=1  -> exit 0（绿）
+ok  	github.com/ruoxizhnya/tellurion-kit/sandbox/runner	6.177s
+
+=== 平台腿说明 ===
+# 本机是 Windows，linux/darwin 的测试无法在本机执行（不能跑 Linux 二进制）。
+# POSIX 端的等价刀（把 limitSupport() 的 open_files 改成 unsupported 但 limitScript 仍发
+# ulimit -n，并删掉 prepareArgv 的 fail-closed 一致性检查）在 Linux CI 上会被同两条用例抓住：
+#   TestCapabilityDeclared（字面值）、TestCapabilityDeclarationMatchesRuntime（open_files 必须被拒）。
+# 本机只证明跨平台可编译：GOOS=linux / GOOS=darwin go build ./sandbox/runner 均 exit 0。
+# 按本仓既有口径，Linux 侧红/绿的结论一律以 CI 输出为准，不拿本机 Windows 绿当证据。

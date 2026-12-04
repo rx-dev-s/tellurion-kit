@@ -237,6 +237,19 @@ observability/RequestIDMiddleware() gin.HandlerFunc
 observability/WithRequestIDHeader(*http.Request, string) *http.Request
 sandbox/runner/(*Runner).Run(context.Context, string, []string, Options) (*bytes.Buffer, *bytes.Buffer, error)
 sandbox/runner/(*Runner).RunExitCode(context.Context, string, []string, Options) (*bytes.Buffer, *bytes.Buffer, int, error)
+sandbox/runner/Capability struct{Name string; Support Support; Detail string}
+sandbox/runner/CapabilityCPUSeconds = "cpu_seconds"
+sandbox/runner/CapabilityFileSize = "file_size"
+sandbox/runner/CapabilityFilesystemChroot = "filesystem_chroot"
+sandbox/runner/CapabilityMemory = "memory"
+sandbox/runner/CapabilityNetwork = "network"
+sandbox/runner/CapabilityOpenFiles = "open_files"
+sandbox/runner/CapabilityProcessCount = "process_count"
+sandbox/runner/CapabilityProcessGroup = "process_group"
+sandbox/runner/CapabilitySyscallFilter = "syscall_filter"
+sandbox/runner/CapabilityTimeout = "timeout"
+sandbox/runner/Declaration struct{Platform string; Capabilities []Capability}
+sandbox/runner/Declaration.Get(string) (Capability, bool)
 sandbox/runner/DefaultTimeout = 5 * time.Second
 sandbox/runner/ErrLimitSetupFailed = errors.New("runner: failed to apply resource limits in the child")
 sandbox/runner/ErrLimitsUnsupported = errors.New("runner: requested resource limits cannot be enforced here")
@@ -248,6 +261,12 @@ sandbox/runner/New(...Option) *Runner
 sandbox/runner/Option func(*Runner)
 sandbox/runner/Options struct{Dir string; Env []string; ExtraFiles []*os.File; Limits *Limits; Stdin *bytes.Reader}
 sandbox/runner/Runner struct{timeout time.Duration; limits Limits; allowUnenforcedLimits bool; onTimeout func([]string); onOOM func([]string); onUnenforcedLimits func([]string, Limits); mu sync.Mutex}
+sandbox/runner/SandboxCapabilities() Declaration
+sandbox/runner/Support string
+sandbox/runner/SupportConditional Support
+sandbox/runner/SupportPartial Support
+sandbox/runner/SupportSupported Support
+sandbox/runner/SupportUnsupported Support
 sandbox/runner/WithAllowUnenforcedLimits() Option
 sandbox/runner/WithLimits(Limits) Option
 sandbox/runner/WithOnOOM(func([]string)) Option

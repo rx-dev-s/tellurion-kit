@@ -23,31 +23,89 @@ import (
 // Object is closed when this process dies.
 func configureProcessGroup(cmd *exec.Cmd) {}
 
-// unenforceableOnWindows returns the subset of l that a Job Object
-// simply cannot express.
+// limitSupport is the single fact behind the declaration and the runtime
+// refusal (E-V39-3): prepareArgv computes what it must refuse from this
+// table, and limitCapabilities() publishes it as data.
 //
-// Checked field by field against Microsoft's
-// JOBOBJECT_BASIC_LIMIT_INFORMATION and
-// JOBOBJECT_EXTENDED_LIMIT_INFORMATION documentation. There is no
-// handle-count limit and no per-process file-size limit anywhere in
-// the Job Object API, so OpenFiles and FileSize have nowhere to go.
-// That is a platform gap, not a mapping nobody has written yet — no
-// amount of further work here will produce one.
-//
-// The other three DO map:
-//
-//	CPUSeconds  -> JOB_OBJECT_LIMIT_PROCESS_TIME   (100ns units)
-//	MemoryBytes -> JOB_OBJECT_LIMIT_PROCESS_MEMORY (committed memory)
-//	NumProcs    -> JOB_OBJECT_LIMIT_ACTIVE_PROCESS (per job, not per user)
-func unenforceableOnWindows(l Limits) Limits {
-	var out Limits
-	if l.OpenFiles != 0 {
-		out.OpenFiles = l.OpenFiles
+// Checked field by field against Microsoft's JOBOBJECT_BASIC_LIMIT_INFORMATION
+// and JOBOBJECT_EXTENDED_LIMIT_INFORMATION documentation. There is no
+// handle-count limit and no per-process file-size limit anywhere in the Job
+// Object API, so OpenFiles and FileSize have nowhere to go — a platform gap,
+// not a mapping nobody has written yet. The other three DO map, with the
+// caveats named below.
+func limitSupport() []limitSupportEntry {
+	return []limitSupportEntry{
+		{
+			name:    CapabilityCPUSeconds,
+			support: SupportPartial,
+			detail: "JOB_OBJECT_LIMIT_PROCESS_TIME is real, but its firing point barely tracks the value " +
+				"(measured 5.3-7.2s of user time for 0.1s / 1s / 3s limits): a backstop against a " +
+				"runaway build, not a budget",
+		},
+		{
+			name:    CapabilityMemory,
+			support: SupportPartial,
+			detail: "JOB_OBJECT_LIMIT_PROCESS_MEMORY caps committed memory, applied immediately after " +
+				"Start: a child that finishes inside that microseconds-long window was never capped",
+		},
+		{
+			name:    CapabilityOpenFiles,
+			support: SupportUnsupported,
+			detail: "a Job Object has no handle-count limit; such a request is refused with " +
+				"ErrLimitsUnsupported unless WithAllowUnenforcedLimits is set",
+		},
+		{
+			name:    CapabilityFileSize,
+			support: SupportUnsupported,
+			detail: "a Job Object has no per-process file-size limit; such a request is refused with " +
+				"ErrLimitsUnsupported unless WithAllowUnenforcedLimits is set",
+		},
+		{
+			name:    CapabilityProcessCount,
+			support: SupportPartial,
+			detail: "JOB_OBJECT_LIMIT_ACTIVE_PROCESS caps the processes in THIS job, not the user's " +
+				"total as RLIMIT_NPROC does; the same number means something different",
+		},
 	}
-	if l.FileSize != 0 {
-		out.FileSize = l.FileSize
+}
+
+// platformCapabilities is this platform's declaration.
+//
+// The three unsupported properties are constants, not "not implemented
+// yet": each needs a kernel facility this package does not use (network
+// namespaces, chroot/CAP_SYS_ADMIN, seccomp-bpf), so a caller that depends
+// on one must not run here. The limit entries are rendered from
+// limitSupport(), the same table the refusal reads.
+func platformCapabilities() []Capability {
+	caps := []Capability{
+		{
+			Name:    CapabilityNetwork,
+			Support: SupportUnsupported,
+			Detail:  "no network namespace and no egress rule is applied: the child inherits the daemon's network access",
+		},
+		{
+			Name:    CapabilityFilesystemChroot,
+			Support: SupportUnsupported,
+			Detail:  "no chroot or mount isolation: the child runs as the daemon's user and sees the daemon's filesystem",
+		},
+		{
+			Name:    CapabilitySyscallFilter,
+			Support: SupportUnsupported,
+			Detail:  "no seccomp-bpf / eBPF equivalent: system calls are not filtered",
+		},
+		{
+			Name:    CapabilityTimeout,
+			Support: SupportSupported,
+			Detail:  "wall-clock deadline via context cancellation; the child is killed when it expires",
+		},
+		{
+			Name:    CapabilityProcessGroup,
+			Support: SupportConditional,
+			Detail: "no Setsid equivalent; a runaway child cannot outlive the daemon only when limits " +
+				"are requested, because only then is a KILL_ON_JOB_CLOSE Job Object created",
+		},
 	}
-	return out
+	return append(caps, limitCapabilities()...)
 }
 
 // prepareArgv decides whether the requested limits can be honoured at
@@ -61,12 +119,16 @@ func unenforceableOnWindows(l Limits) Limits {
 // the production composition root asks for 1 GiB / 25 CPU-seconds / 256
 // fds and got none of them, with nothing in the logs. Callers budget on
 // those caps being real, so a cap that cannot be applied is refused.
+//
+// Which caps those are is NOT decided here: unenforceableLimits() reads
+// limitSupport(), the same table SandboxCapabilities() publishes, so the
+// declaration and the refusal cannot drift apart.
 func (r *Runner) prepareArgv(argv []string, l Limits) ([]string, Limits, error) {
 	if l.IsZero() {
 		return argv, Limits{}, nil
 	}
 
-	unenforced := unenforceableOnWindows(l)
+	unenforced := unenforceableLimits(l)
 	if unenforced.IsZero() {
 		// Everything asked for maps onto a Job Object. No opt-out
 		// needed, because nothing is being dropped.
@@ -112,7 +174,7 @@ func (r *Runner) prepareArgv(argv []string, l Limits) ([]string, Limits, error) 
 // If the assignment fails while the child is still running, the child
 // is running uncapped; that fails closed unless allowUnenforced is set.
 func attachProcessLimits(cmd *exec.Cmd, l Limits, allowUnenforced bool) (Limits, func(), error) {
-	unenforced := unenforceableOnWindows(l)
+	unenforced := unenforceableLimits(l)
 	if l.IsZero() || cmd.Process == nil {
 		return unenforced, func() {}, nil
 	}

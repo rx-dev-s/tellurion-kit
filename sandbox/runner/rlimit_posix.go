@@ -30,6 +30,7 @@ package runner
 import (
 	"fmt"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -64,6 +65,16 @@ func configureProcessGroup(cmd *exec.Cmd) {
 func (r *Runner) prepareArgv(argv []string, l Limits) ([]string, Limits, error) {
 	if l.IsZero() {
 		return argv, Limits{}, nil
+	}
+
+	// Consistency guard. The declaration and the enforcement path share
+	// limitSupport(); reaching this means the two were disconnected — this
+	// build declares a cap unsupported but would still apply it. Fail closed
+	// rather than hand the caller a child whose caps contradict the
+	// published declaration.
+	if un := unenforceableLimits(l); !un.IsZero() {
+		return nil, Limits{}, fmt.Errorf("%w: %s declared unsupported on %s",
+			ErrLimitsUnsupported, un.Describe(), runtime.GOOS)
 	}
 
 	// argv[0] becomes $0 and the rest become $@, which is exactly the
@@ -151,4 +162,84 @@ func toKiB(bytes int64) int64 {
 // toBlocks512 converts a byte count to 512-byte blocks, rounding up.
 func toBlocks512(bytes int64) int64 {
 	return (bytes + 511) / 512
+}
+
+// limitSupport is the single fact behind the declaration and the runtime
+// refusal (E-V39-3): prepareArgv computes what it must refuse from this
+// table, and limitCapabilities() publishes it as data.
+//
+// POSIX can express all five caps, so none is declared unsupported. The one
+// entry that is not a plain "supported" is RLIMIT_NPROC: `ulimit -u` is
+// missing from dash, so the cap is enforced only under a shell that has it.
+// That is discovered inside the child, after the pre-start decision, so
+// prepareArgv must accept the request; the wrapper fails closed when the
+// shell cannot express it.
+func limitSupport() []limitSupportEntry {
+	return []limitSupportEntry{
+		{
+			name:    CapabilityCPUSeconds,
+			support: SupportSupported,
+			detail:  "RLIMIT_CPU set inside the child by the sh wrapper",
+		},
+		{
+			name:    CapabilityMemory,
+			support: SupportSupported,
+			detail:  "RLIMIT_AS set inside the child by the sh wrapper",
+		},
+		{
+			name:    CapabilityOpenFiles,
+			support: SupportSupported,
+			detail:  "RLIMIT_NOFILE set inside the child by the sh wrapper",
+		},
+		{
+			name:    CapabilityFileSize,
+			support: SupportSupported,
+			detail:  "RLIMIT_FSIZE set inside the child by the sh wrapper",
+		},
+		{
+			name:    CapabilityProcessCount,
+			support: SupportConditional,
+			detail: "RLIMIT_NPROC needs a shell with `ulimit -u` (bash / busybox ash have it, " +
+				"dash — Debian/Ubuntu /bin/sh — does not); a shell without it fails closed " +
+				"with ErrLimitsUnsupported",
+		},
+	}
+}
+
+// platformCapabilities is this platform's declaration.
+//
+// The three unsupported properties are constants, not "not implemented
+// yet": each needs a kernel facility this package does not use (network
+// namespaces, chroot/CAP_SYS_ADMIN, seccomp-bpf), so a caller that depends
+// on one must not run here. The limit entries are rendered from
+// limitSupport(), the same table the refusal reads.
+func platformCapabilities() []Capability {
+	caps := []Capability{
+		{
+			Name:    CapabilityNetwork,
+			Support: SupportUnsupported,
+			Detail:  "no network namespace and no egress rule is applied: the child inherits the daemon's network access",
+		},
+		{
+			Name:    CapabilityFilesystemChroot,
+			Support: SupportUnsupported,
+			Detail:  "no chroot or mount namespace (would need CAP_SYS_ADMIN): the child sees the daemon's filesystem",
+		},
+		{
+			Name:    CapabilitySyscallFilter,
+			Support: SupportUnsupported,
+			Detail:  "no seccomp-bpf / eBPF filter: system calls are not filtered",
+		},
+		{
+			Name:    CapabilityTimeout,
+			Support: SupportSupported,
+			Detail:  "wall-clock deadline via context cancellation; the child is killed when it expires",
+		},
+		{
+			Name:    CapabilityProcessGroup,
+			Support: SupportSupported,
+			Detail:  "Setsid puts the child in its own session and process group, disjoint from the daemon's",
+		},
+	}
+	return append(caps, limitCapabilities()...)
 }

@@ -36,17 +36,19 @@ import (
 // Windows happens to be on PATH, which made these tests pass on the dev
 // machine and fail on a bare Windows box.
 
-// TestUnenforceableOnWindows pins the split between what a Job Object
-// can express and what it cannot. Everything else here depends on it.
-func TestUnenforceableOnWindows(t *testing.T) {
+// TestUnenforceableLimitsOnWindows pins the split between what a Job Object
+// can express and what it cannot. The split itself lives in limitSupport()
+// (the table SandboxCapabilities publishes); this test is the Windows half
+// of the consistency guard. Everything else here depends on it.
+func TestUnenforceableLimitsOnWindows(t *testing.T) {
 	t.Parallel()
 
 	all := Limits{CPUSeconds: 25, MemoryBytes: 1 << 30, OpenFiles: 256, NumProcs: 64, FileSize: 1 << 20}
-	assert.Equal(t, Limits{OpenFiles: 256, FileSize: 1 << 20}, unenforceableOnWindows(all),
+	assert.Equal(t, Limits{OpenFiles: 256, FileSize: 1 << 20}, unenforceableLimits(all),
 		"only the handle-count and file-size caps have no Job Object equivalent")
 
 	for _, mappable := range []Limits{{CPUSeconds: 1}, {MemoryBytes: 1}, {NumProcs: 1}} {
-		assert.True(t, unenforceableOnWindows(mappable).IsZero(),
+		assert.True(t, unenforceableLimits(mappable).IsZero(),
 			"%+v maps onto a Job Object and must not be reported as dropped", mappable)
 	}
 }

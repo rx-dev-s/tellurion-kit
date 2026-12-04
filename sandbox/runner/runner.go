@@ -62,6 +62,13 @@
 //	❌  Filesystem chroot / bind-mount isolation (would need CAP_SYS_ADMIN)
 //	❌  Syscall filtering (would need seccomp-bpf / eBPF)
 //
+// SandboxCapabilities() is the machine-readable form of this table: network,
+// filesystem chroot and syscall filtering are declared unsupported on every
+// platform, and the per-platform limit entries are derived from the same
+// table the runtime refusal reads. Gates and callers must read the
+// declaration, not this comment; the two are kept in step by
+// TestCapabilityDeclared and TestCapabilityDeclarationMatchesRuntime.
+//
 // The ❌ items are out of scope for Sprint 6 P1-11 — the regex
 // staticcheck gate (P0-4) is the cheap first filter that catches the
 // plain-literal forms of those patterns. It is a regex over source
