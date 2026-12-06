@@ -89,7 +89,7 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
 <!-- matrix:begin -->
 | kit 版本 | 状态 | 支持的 contracts（`tellurion-contracts`） | 支持的 core（`tellurion`） | 支持的 agent（`tellurion-agent`） |
 |---|---|---|---|---|
-| `v0.8` | **版本节已入账、`tag` 未打**（`v0.8.0` 2026-12-04：`sandbox/runner` 新增机器可读能力声明 `SandboxCapabilities()`，`network` / `filesystem_chroot` / `syscall_filter` 全平台 `unsupported`，限制类按平台 `supported` / `partial` / `conditional`；**只增不改**，`Run` / `Limits` / `Options` 行为与签名一行未动。发版动作待执行） | 尚无 require | 待升 pin：消费方若要用能力声明（MCP 沙箱选型等）须 ≥ `v0.8.0`；不用的话停在 `v0.7.0` 即可（导出面只增，无破坏性） | 尚无 require |
+| `v0.8` | 已发版（`v0.8.0` 2026-12-06：`sandbox/runner` 新增机器可读能力声明 `SandboxCapabilities()`，`network` / `filesystem_chroot` / `syscall_filter` 全平台 `unsupported`，限制类按平台 `supported` / `partial` / `conditional`；**只增不改**，`Run` / `Limits` / `Options` 行为与签名一行未动。annotated tag `56e6ed8` → commit `d9b8a85`） | 尚无 require | 待升 pin：消费方若要用能力声明（MCP 沙箱选型等）须 ≥ `v0.8.0`；不用的话停在 `v0.7.0` 即可（导出面只增，无破坏性） | 尚无 require |
 | `v0.7` | 已发版（`v0.7.0` 2026-12-01：`statistics/process` 增 `FitHMM` / `Filter` / `HMMRollingStability` 与 `ErrNotConverged`（`I-V08.P2/P6`）；**只增不改**，GBM/OU 一行未动） | 尚无 require | 待升 pin：core 的 `I-V08.P3/P4`（在线滤波与 regime 路由）要消费 `FitHMM`，须 ≥ `v0.7.0`；`I-V06.P3/P4/P5` 的 GBM/OU 消费 ≥ `v0.6.0` 即可 | 尚无 require |
 | `v0.6` | 已发版（`v0.6.0` 2026-12-01：新增 `statistics/process` 子包（GBM/OU 闭式估计 + 诊断，I-V06.P1/P2）与 `auth` capability 声明（I-V02.P1）；**只增不改**，但 `ParseServiceToken` 拒收不带 `capabilities` 的老服务令牌，见 CHANGELOG） | 尚无 require | 待升 pin：core 的 `I-V06.P3/P4/P5`、`I-V08.P3/P4` 要消费 `statistics/process`，须 ≥ `v0.6.0` | 尚无 require |
 | `v0.5` | 已发版（`v0.5.0` 2026-11-12 新增 stdlib `net/http` 版 `observability.RequestIDHandler`；同版并入导出面冻结护栏 `KIT-SURFACE-FREEZE`；只增不改） | 尚无 require | 尚未验证升 pin（本版 2026-11-12 刚发版，消费仓跟升归各自台账） | 尚未验证升 pin（同上） |
@@ -131,7 +131,7 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
   `I-V06.P3/P4/P5` 只用 GBM/OU 的话 `v0.6.0` 已够。analytics 的 `E-V08-3` 报告要复跑 kit 的稳定性判据，也须 ≥ `v0.7.0`。
 - 稳定性报告：`reports/v2/E-V08-2/stability.md`（`go run ./tools/hmm_stability_report` 重跑，数据与判据写在同一份文件里）。导出面基线 `docs/api-surface.txt` 300 → 311 行。
 
-`v0.8.0` 版本节与兼容矩阵 `v0.8` 行已入账（`E-V39-3` / `I-V39.P3`，2026-12-04），MINOR、**只增不改**；**`tag` 尚未打**，`git tag` 三方对拍目前只覆盖已推 tag 的版本，发版动作（annotated tag 打在 `main` 上并 push）另行执行。
+`v0.8.0` 已于 **2026-12-06** 发版（`E-V39-3` / `I-V39.P3`），MINOR、**只增不改**；annotated tag 打在 `main` 上并 push（tag 对象 `56e6ed8` → commit `d9b8a85`），仓外临时模块 `go get …@v0.8.0` 后调用 `SandboxCapabilities()` 实测命中。
 - `sandbox/runner` 新增机器可读能力声明 `SandboxCapabilities()`：`network` / `filesystem_chroot` / `syscall_filter` 全平台 `unsupported`（三项分别需要网络命名空间、chroot/CAP_SYS_ADMIN、seccomp-bpf，本包不用——如实声明，不补能力），限制类按平台 `supported` / `partial` / `conditional`。
 - 声明与运行时拒绝由各平台 `limitSupport()` **同一张表**派生（`unenforceableLimits()`），POSIX `prepareArgv` 另加 fail-closed 一致性检查；判据 `TestCapabilityDeclared` / `TestCapabilityDeclarationMatchesRuntime`。
 - **消费方口径**：要用能力声明的仓（如 core / agent 的 MCP 沙箱选型）须 ≥ `v0.8.0`；不用的话停在 `v0.7.0` 即可（只增，无破坏性）。导出面基线 `docs/api-surface.txt` 311 → 330 行。

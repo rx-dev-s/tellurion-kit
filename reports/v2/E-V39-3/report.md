@@ -104,8 +104,11 @@ POSIX 端的等价刀（`limitSupport()` 的 `open_files` 改 `unsupported` 但 
 - `README.md`：兼容矩阵新增 `v0.8` 行（明确标注 **tag 未打**）、`v0.8.0` 发版前后置段落。
 - `docs/api-schema.md` §1 `sandbox` 行、`docs/TASKS.md`（单号 + 六字段 + 实测 + 破坏验证）。
 - `docs/SCOPE.md` **不改**：无新包、包边界未动（符号级登记只落 `api-surface.txt`）。
-- 应发 **`v0.8.0`**（MINOR）；**未**推 tag、**未**改 contracts / core / agent 的 pin。
-- 发版动作（annotated tag 打在 `main` 上并 push、仓外 `go get` 实测）**尚未执行**，按点名纪律另行进行。
+- 应发 **`v0.8.0`**（MINOR）；**未**改 contracts / core / agent 的 pin。
+- 发版：2026-12-06 已 push `main`（`69173c0 → d9b8a85`，含基线整合 commit `d542860`），annotated tag **`v0.8.0`**（tag 对象 `56e6ed8`）打在合并后的 `d9b8a85` 上并 push；
+  仓外临时模块 `go get github.com/ruoxizhnya/tellurion-kit@v0.8.0` 后 `go run` 调用 `SandboxCapabilities()` 实测命中（`platform=windows entries=10`，三项 `unsupported` 全部断言通过）。
+- 合并后复验（`d9b8a85`）：`gofmt -l` 空、`go build/vet ./...` 0、`go test ./... -count=1` 全 ok、
+  跨平台 `GOOS=linux/darwin × GOARCH=amd64/arm64 go build ./...` 全 0、`check_scope` / `check_surface_freeze` / `check_release_matrix` 全 0。
 
 ## 8. 前提核实与非目标
 

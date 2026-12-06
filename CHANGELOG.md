@@ -33,7 +33,7 @@
 - **只增不改**：`Run` / `Limits` / `Options` / `Runner` 行为与签名一行未动；Windows 内部函数
   `unenforceableOnWindows` 并入 `unenforceableLimits`（未导出，消费方无感）。导出面基线
   `docs/api-surface.txt` 311 → 330 行（+19）。
-- **应发版本**：`v0.8.0`（MINOR）。版本节与兼容矩阵 `v0.8` 行已入账；tag 待打（本批未推远端），未改 consumer pin。
+- **应发版本**：`v0.8.0`（MINOR）。已于 2026-12-06 发版并 push（annotated tag `56e6ed8` → commit `d9b8a85`）；未改 consumer pin。
 
 ## [v0.7.0] - 2026-12-01
 
