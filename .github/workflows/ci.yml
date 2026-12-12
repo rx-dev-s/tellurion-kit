@@ -74,3 +74,50 @@ jobs:
       # 本机 Windows 无 gcc ⇒ 这一步只能在 Linux runner 上取证（CGO_ENABLED=1 是 -race 的前提）。
       - name: Test -race（覆盖面：全仓所有包）
         run: go test ./... -race -count=1
+
+  # C4（2026-12-12）：`-tags=integration` 的真库/真 Redis 腿不再「无人跑」。
+  # 之前这些文件只在本地手动带 tag 才会编译，CI 里连编译都没发生 ——
+  # 一旦 Connect / Migrate 的真路径坏掉，默认套件永远是绿的。
+  integration:
+    name: Integration（-tags=integration，真 PG + 真 Redis）
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_DSN: postgres://postgres:postgres@127.0.0.1:5432/kit_test?sslmode=disable
+      TEST_REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache: true
+      - name: Vet -tags=integration
+        run: go vet -tags=integration ./...
+      # 依赖已起好（healthcheck 通过才启动步骤），skip 即说明环境形态不对：
+      # 这条 job 存在的意义就是让这些腿真的执行，所以出现 SKIP 要红。
+      - name: Test -tags=integration
+        run: |
+          out="$(go test -tags=integration ./... -count=1 -v 2>&1)"
+          echo "$out"
+          if echo "$out" | grep -q -- '--- SKIP'; then
+            echo "integration leg skipped; a skip is not a pass"
+            exit 1
+          fi
