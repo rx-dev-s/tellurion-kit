@@ -29,8 +29,8 @@ truth:
   tasks: docs/TASKS.md
 
 status: evergreen
-last-verified: 2026-11-11
-verified-by: 2026-11-11 实读 README / AGENTS / SCOPE / api-schema / db-schema / dataflow / docs/ARCHITECTURE.md，并按工作区各仓 go.mod 反向扫描消费方；未写版本号与包数量
+last-verified: 2026-12-12
+verified-by: 2026-12-12 按 13 仓 go.mod 复核消费方清单（补记 devkit 不 require 本仓）；其余字段沿用 2026-11-11 实读；未写版本号与包数量
 ---
 
 # 服务卡：tellurion-kit
@@ -70,7 +70,7 @@ verified-by: 2026-11-11 实读 README / AGENTS / SCOPE / api-schema / db-schema 
 | `tellurion-orchestration` | 日志、HTTP、DB 连接 | 编译失败 |
 | `tellurion-analytics` | 日志、HTTP 客户端、DB 连接 | 编译失败 |
 
-> 当前未直接 require：`tellurion-contracts`、`tellurion-broker`、`tellurion-docs`、`tellurion-ui`。消费方清单以各仓 `go.mod` 为准，不复制 pin 版本。
+> 当前未直接 require：`tellurion-contracts`、`tellurion-broker`、`tellurion-docs`、`tellurion-ui`、`tellurion-devkit`。消费方清单以各仓 `go.mod` 为准，不复制 pin 版本。
 
 ### 它调用（出边）
 
