@@ -11,6 +11,7 @@ package otel
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -27,9 +28,13 @@ import (
 type Config struct {
 	ServiceName    string
 	ServiceVersion string
-	Endpoint       string
-	Insecure       bool
-	SampleRatio    float64
+	// Endpoint 是 OTLP/HTTP 目标，两种形态都收：
+	//   - base URL（标准 OTEL_EXPORTER_OTLP_ENDPOINT 口径，如 http://tempo:4318）——
+	//     路径为空时自动补 /v1/traces；
+	//   - 完整 URL（含显式路径，如 http://tempo:4318/v1/traces）—— 原样使用。
+	Endpoint    string
+	Insecure    bool
+	SampleRatio float64
 	// Exporter 只给测试与特殊装配用；生产走 Endpoint。
 	Exporter sdktrace.SpanExporter
 	// Disabled 显式关闭追踪（仍会安装 propagator，保证 traceparent 透传不丢）。
@@ -88,7 +93,7 @@ func Init(ctx context.Context, cfg Config) (func(context.Context) error, error) 
 func NewProvider(ctx context.Context, cfg Config) (*sdktrace.TracerProvider, error) {
 	exporter := cfg.Exporter
 	if exporter == nil {
-		opts := []otlptracehttp.Option{otlptracehttp.WithEndpointURL(cfg.Endpoint)}
+		opts := []otlptracehttp.Option{otlptracehttp.WithEndpointURL(traceEndpointURL(cfg.Endpoint))}
 		if cfg.Insecure {
 			opts = append(opts, otlptracehttp.WithInsecure())
 		}
@@ -113,6 +118,29 @@ func NewProvider(ctx context.Context, cfg Config) (*sdktrace.TracerProvider, err
 		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(clampRatio(cfg.SampleRatio)))),
 		sdktrace.WithBatcher(exporter),
 	), nil
+}
+
+// defaultTracesPath 是 OTLP/HTTP 的规范 trace 接收路径（OTLP spec：`/v1/traces`）。
+//
+// `OTEL_EXPORTER_OTLP_ENDPOINT` 按规范是 **base URL**（不含路径），但
+// `otlptracehttp.WithEndpointURL` 把入参当**完整 URL**：路径为空时请求落到根 `/`，
+// collector 返回 404、span 全被静默丢弃（2026-12-14 集群内实测：Tempo 回
+// `404 page not found`，analysis 日志 `traces export: failed to send to http://tempo...:4318/`）。
+// 因此这里只在路径为空时补规范路径；显式给了路径的调用方一字不改，
+// 「base URL」与「显式完整 URL」两种形态都成立（X-QA-AGENTIC-OPS P3 的 follow-up）。
+const defaultTracesPath = "/v1/traces"
+
+// traceEndpointURL 在 endpoint 没有路径（或只有根 `/`）时补上 defaultTracesPath。
+// 非法 URL 原样返回，交给 exporter 报错——不在这一层吞掉坏配置。
+func traceEndpointURL(endpoint string) string {
+	u, err := url.Parse(strings.TrimSpace(endpoint))
+	if err != nil {
+		return endpoint
+	}
+	if u.Path == "" || u.Path == "/" {
+		u.Path = defaultTracesPath
+	}
+	return u.String()
 }
 
 func propagator() propagation.TextMapPropagator {
