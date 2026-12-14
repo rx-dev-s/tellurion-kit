@@ -16,16 +16,17 @@ verified-by: 2026-12-01 复核（§2 包清单与内部边：新增 `statistics/
 （依赖图底座：不 import 任何仓外内部模块）
 
   logging · errors · id · decimal · statistics（含 process 子包）
-  httpclient · httpserver · auth/authz · observability
+  httpclient · httpserver · auth/authz · observability · otel
   clock · sandbox(staticcheck/runner) · db(connection/migrate/DSN)
 ```
 
 十三包 QT-05-B 已全部落地（2026-10-22）；`auth/httpadapter` 子包由 KT-08 增加（2026-10-25）；
-`statistics/process` 子包由 v2.0 `I-V06.P1/P2` 增加（2026-12-01，GBM/OU 估计与诊断，随 `v0.6.0` 发版），并由 `I-V08.P2/P6` 追加 HMM 估计与滚动重估（同日子包内扩容，随 `v0.7.0` 发版）。
-包间**只有六条**同仓内部边，实测（`grep -rn "ruoxizhnya/tellurion-kit/" --include="*.go"`，排除测试与 `tools/`）：
+`statistics/process` 子包由 v2.0 `I-V06.P1/P2` 增加（2026-12-01，GBM/OU 估计与诊断，随 `v0.6.0` 发版），并由 `I-V08.P2/P6` 追加 HMM 估计与滚动重估（同日子包内扩容，随 `v0.7.0` 发版）；
+`otel` 由 ADR-054 D5 增加（2026-12-14，12 仓追踪接线的共享机制，未发版）。
+包间**只有七条**同仓内部边，实测（`grep -rn "ruoxizhnya/tellurion-kit/" --include="*.go"`，排除测试与 `tools/`）：
 
 ```
-httpclient → logging · errors      httpserver → errors      authz → auth      auth/httpadapter → auth      statistics/process → statistics
+httpclient → logging · errors      httpserver → errors      authz → auth      auth/httpadapter → auth      statistics/process → statistics      otel → observability
 ```
 （`httpclient → errors` 由 KT-04 增加，理由见 [ADR 0002](adr/0002-httpclient-4xx-作为错误.md)；`auth/httpadapter → auth` 由 KT-08 增加，理由见 [ADR 0003](adr/0003-auth-net-http-适配子包.md)；`statistics/process → statistics` 是**同一顶层包的父子复用**（子包直接调 `LogReturns` 而不是复制一份公式），不新增跨包耦合方向。）
 

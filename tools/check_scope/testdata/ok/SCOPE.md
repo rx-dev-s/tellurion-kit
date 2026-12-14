@@ -1,4 +1,4 @@
-# SCOPE（夹具：十三包齐、内容中性的最小清单）
+# SCOPE（夹具：登记包齐、内容中性的最小清单）
 
 <!-- scope:begin -->
 | 包 | 准入 | 禁入 | kit 内允许依赖 |
@@ -13,6 +13,7 @@
 | `auth` | token 机制 | 表结构 SQL | — |
 | `authz` | 授权裁决机制 | 路由到角色的映射表 | auth |
 | `observability` | registry 与埋点 | 业务指标名 | — |
+| `otel` | 追踪接线机制 | 业务 span 与属性名 | observability |
 | `clock` | 时间原语 | 回测语义 | — |
 | `sandbox` | 静态检查与进程隔离 | WASM 策略宿主 | — |
 | `db` | 连接 / DSN / 迁移机制 | 任何表结构 | — |

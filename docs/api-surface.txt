@@ -235,6 +235,16 @@ observability/RequestIDHeader = "X-Request-ID"
 observability/RequestIDKey contextKey
 observability/RequestIDMiddleware() gin.HandlerFunc
 observability/WithRequestIDHeader(*http.Request, string) *http.Request
+otel/Config struct{ServiceName string; ServiceVersion string; Endpoint string; Insecure bool; SampleRatio float64; Exporter sdktrace.SpanExporter; Disabled bool}
+otel/ConfigFromEnv(string) Config
+otel/GinMiddleware(string) gin.HandlerFunc
+otel/Handler(string) func(http.Handler) http.Handler
+otel/Init(context.Context, Config) (func(context.Context) error, error)
+otel/NewProvider(context.Context, Config) (*sdktrace.TracerProvider, error)
+otel/RequestIDHeader = "X-Request-ID"
+otel/TraceIDHeader = "X-Trace-ID"
+otel/Transport struct{Base http.RoundTripper}
+otel/Transport.RoundTrip(*http.Request) (*http.Response, error)
 sandbox/runner/(*Runner).Run(context.Context, string, []string, Options) (*bytes.Buffer, *bytes.Buffer, error)
 sandbox/runner/(*Runner).RunExitCode(context.Context, string, []string, Options) (*bytes.Buffer, *bytes.Buffer, int, error)
 sandbox/runner/Capability struct{Name string; Support Support; Detail string}

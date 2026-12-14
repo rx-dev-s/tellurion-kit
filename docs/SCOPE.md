@@ -75,6 +75,7 @@ verified-by: v2.0 `I-V06.P1/P2` 落地（2026-12-01）：§3 `statistics` 行新
 | `auth` | 认证机制本身：token 签发 / 解析 / 刷新、**服务账号 access token 签发（`IssueServiceToken`：只 access、无 refresh、角色字符串不透明）**、bcrypt 成本、claims 形状、gin 中间件；**子包 `auth/httpadapter`**：net/http 适配（Bearer → `Parse` → 拒 `kind != access` → 角色 any-of，401/403 哨兵）、启动闸 `DecideStartup`、`Policy`（route key → Public / AnyAuthenticated / Roles，未声明变更路由 fail-closed 403） | **表结构 SQL**（`users` / `audit_logs` 的建表与读写）；角色语义与业务权限的绑定关系；任何直连业务表；`httpadapter` **不得 import gin** | `httpadapter → auth`（子包复用父包的 token 机制） | `pkg/auth`（含 `pgxpool` 与 10 处 `users`/`audit_logs` SQL）——**今天不是 kit 形状**，见 §5 偏差 #3 |
 | `authz` | 授权裁决的**机制**：策略条目、角色匹配、按方法是否 mutating 分流、中间件 | **具体路由 → 角色的映射表**（那是各服务的资产）；业务动作名（「下单」「选股」）作为规则条件 | auth | `pkg/authz/policy.go`（→ `pkg/auth` 同仓内部 ✅；注释里是 core 路由清单，见 §5 偏差 #4） |
 | `observability` | metrics 注册表、request-id 传递（gin 中间件 `RequestIDMiddleware` + **stdlib `net/http` 中间件 `RequestIDHandler`**，两者语义一致）、HTTP transport 埋点、handler 暴露 | **业务指标名**（`backtest_duration_seconds` 这类由使用方在自己仓里注册）；把某条业务链路的口径固化成通用 metric | — | `pkg/observability/metrics.go`（`BacktestDuration` / `ObserveBacktest(strategyName, universe)` / `LLMTokens` / `NTCall*`）——命中词表，见 §5 偏差 #5 |
+| `otel` | OpenTelemetry 接线的**机制**：`Init` / `NewProvider`（OTLP HTTP exporter、`ParentBased(TraceIDRatioBased)` 采样、resource 只写 `service.name` / `service.version`）、`ConfigFromEnv`（只读标准 `OTEL_*`）、gin 与 stdlib 两版 server span 中间件（入站 traceparent 优先、`X-Request-ID` 进 span 属性、`trace_id` 回写 `X-Trace-ID`）、出站 `Transport`（注入 traceparent） | **业务 span 与业务属性名**（回测 / 订单 / 因子的 span 名与标签归各业务仓自己开）；把某条业务链路固化成库里的常量；替代 `observability` 的 metrics / request-id 职责（两者互补，不合并） | `observability`（只在 Transport 里读 `RequestIDFromContext`，单向） | **本仓新建（ADR-054 D5）**：`tellurion-kit/otel`，12 仓接线共用；core 侧旧 `observability` 包仍是 request-id 的唯一实现 |
 | `clock` | 时间原语：`Now` / `Since`、虚拟时钟与推进、单调性守卫、时钟模式 | **回测语义**（把「回测确定性」写进类型名或错误文案的形状）；交易日历与交易日推进（那是 core 的仪器域） | — | `pkg/clock/interfaces.go`（`Mode` / `ModeBacktest` / `ErrTimeRewind`）——`ModeBacktest` 命中词表，见 §5 偏差 #7 |
 | `sandbox` | `staticcheck`（编译期静态门）+ `runner`（进程隔离、rlimit、超时与 OOM 判定） | **WASM 策略宿主**：`wasm` 子包（`BarContext` / `EmittedSignal` / `hostGetBar` / `OnBarSession`）——它逐 bar 喂数据，必须在引擎进程内（ADR-027 §2.6.1，裁决 ❌ 留 core） | — | `pkg/sandbox/{staticcheck,runner}` ✅ 可搬；`pkg/sandbox/wasm` 4 个文件 import `tellurion/pkg/backtest/contracts`，**不许进本仓** |
 | `db` | 连接（pgx pool / redis client）、DSN 解析与占位符校验、**迁移执行机制**（按传入的语句序列跑）、迁移记录表之外的 plumbing | **任何表结构 / DDL 文本 / 列名**（K 裁决：`migrationStatements()` 与所有 `CREATE TABLE` 的唯一真相留在 core `pkg/storage/postgres.go`）；业务表的读写函数；把「迁移」做成带业务语义的框架 | — | **本仓新建**，源出 `pkg/storage/dsn.go`（`BuildDSN` + 三个 DSN 哨兵错误，stdlib-only ✅）与 `postgres.go` 的连接半区（`NewPostgresStoreConnected` / `connectPostgresStore` / `Ping` / `Close`）；⚠️ 「迁移执行」今天在本仓**没有可搬的 runner**，见 §5 偏差 #8 |
@@ -85,7 +86,7 @@ verified-by: v2.0 `I-V06.P1/P2` 落地（2026-12-01）：§3 `statistics` 行新
 ```
 标准库 · 第三方库
         ↓
-      kit（本仓，13 包）
+      kit（本仓，14 包）
         ↑
 contracts（允许：只用 decimal / errors）← core / agent / 各服务（都可以直接 require kit）
 ```
@@ -125,7 +126,7 @@ go run ./tools/check_scope -scope docs/SCOPE.md   # 指定清单文件（默认�
 1. **业务词命中** —— 非测试文件里的声明标识符或仓外 import 段命中 §2 词表。
 2. **越界依赖** —— import 路径命中 `tellurion/`（core）、`tellurion-contracts`、`tellurion-agent` 或其它应用仓前缀。
 3. **清单没覆盖** —— 本仓出现了 §3 十三包之外、也不在任何登记包的子树里的 Go 包目录（新增一个没登记的包即红）。
-4. **结构红** —— `docs/SCOPE.md` 里找不到 `<!-- scope:begin/end -->`、表头分隔行被删、或 §3 十三包少任何一行（**「把清单删了/缩了来让检查通过」这条路堵死**）。
+4. **结构红** —— `docs/SCOPE.md` 里找不到 `<!-- scope:begin/end -->`、表头分隔行被删、或 §3 十四包少任何一行（**「把清单删了/缩了来让检查通过」这条路堵死**）。
 
 夹具（`tools/check_scope/testdata/ok/`）是一份齐的清单 + 干净包，并自带两条正腿：同仓内部 import（`sandbox/runner → kit/logging`）
 与标准库 `os/signal` —— 都不许被误红。每个红向由用例在临时副本上「改坏 → 断言红」，

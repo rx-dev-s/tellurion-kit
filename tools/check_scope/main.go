@@ -5,8 +5,8 @@
 //	业务词命中   —— 非测试文件里**声明出来的**标识符（函数 / 方法 / 类型 / 接口方法 / 结构体字段 / const / var）
 //	              或**非标准库 import 路径的段**命中 docs/SCOPE.md §2 词表
 //	越界依赖     —— import 了 core（module 首段 `tellurion`）或任何兄弟仓（`github.com/ruoxizhnya/tellurion-<非 kit>`）
-//	清单没覆盖   —— 本仓出现了 SCOPE.md 十三包之外、也不在任何登记包子树里的 Go 包目录
-//	结构红       —— SCOPE.md 找不到 scope:begin/end 区段、表头分隔行被删、或十三包少任何一行
+//	清单没覆盖   —— 本仓出现了 SCOPE.md 登记包之外、也不在任何登记包子树里的 Go 包目录
+//	结构红       —— SCOPE.md 找不到 scope:begin/end 区段、表头分隔行被删、或登记包少任何一行
 //	              （「把清单删了 / 缩了来让检查通过」这条路堵死，所以这三条是 fatal 而不是可忽略的红）
 //
 // 不参与核对（这三条限制在 docs/SCOPE.md §2 如实登记，不假装覆盖）：
@@ -64,7 +64,7 @@ var businessWords = map[string]string{
 var scopePackages = []string{
 	"logging", "errors", "id", "decimal", "statistics",
 	"httpclient", "httpserver", "auth", "authz", "observability",
-	"clock", "sandbox", "db",
+	"otel", "clock", "sandbox", "db",
 }
 
 var (
@@ -163,7 +163,7 @@ func run(opts options) error {
 		}
 		return fmt.Errorf("包边界违规（%d 项）", len(red))
 	}
-	fmt.Fprintln(out, "✅ 业务词零命中、无越界 import、十三包清单齐且覆盖现有包")
+	fmt.Fprintln(out, "✅ 业务词零命中、无越界 import、登记包清单齐且覆盖现有包")
 	return nil
 }
 
@@ -218,7 +218,7 @@ func parseScope(path string) (map[string]bool, error) {
 		}
 	}
 	if len(missing) > 0 {
-		return nil, fmt.Errorf("%s 的逐包清单少了 %s（十三包 = QT-05 ③-② 的 12 个横切包 + 新增 db）",
+		return nil, fmt.Errorf("%s 的逐包清单少了 %s（登记包 = QT-05 ③-② 的 12 个横切包 + 新增 db + ADR-054 D5 的 otel）",
 			filepath.Base(path), strings.Join(missing, " / "))
 	}
 	return registered, nil

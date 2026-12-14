@@ -8,6 +8,23 @@
 
 ## [Unreleased]
 
+### 新增（MINOR 待发：`otel` 追踪接线包，ADR-054 D5）
+
+- **ADR-054 D5（2026-12-14）**：新增包 `otel`，把 12 个仓的追踪接线收成一份共享机制：
+  `Init` / `NewProvider`（OTLP HTTP exporter、`ParentBased(TraceIDRatioBased)` 采样、resource 只写
+  `service.name` / `service.version`）、`ConfigFromEnv`（只读标准 `OTEL_*`：`OTEL_SERVICE_NAME`、
+  `OTEL_EXPORTER_OTLP_ENDPOINT`、`OTEL_TRACES_SAMPLER_ARG`、`OTEL_EXPORTER_OTLP_INSECURE`）、
+  gin 与 stdlib 两版 server span 中间件（入站 `traceparent` 优先、`X-Request-ID` 记为 `http.request_id`
+  属性、`trace_id` 回写 `X-Trace-ID`）、出站 `Transport`（注入 `traceparent`）。
+- **零值可用、无端点不报错**：不给 `Endpoint` 也不给 `Exporter` 时返回 no-op，但仍安装
+  `tracecontext + baggage` propagator——本地开发不连 Tempo 是常态，但 traceparent 不能在这一跳断。
+- **采样率 0 仍注入 traceparent**（只是不导出）：采样不该破坏链路关联，有专门用例钉住。
+- **只增不改**：`observability` 包一行未动；新包单向依赖 `observability`（只在 `Transport` 里读
+  `RequestIDFromContext`），不新增反向边。
+- **谁被迫改代码**：无。消费方（core / agent / 各服务仓）在 kit 发版升 pin 后才可接线；未升 pin 的仓零影响。
+- **应发版本**：`v0.9.0`（MINOR）。**未发版**：跨仓 wiring 需要先有 tag（ADR-D31 只认 tag，禁 `replace`）。
+- 同批：`tools/check_scope` 的登记包清单加入 `otel`（14 包），夹具与 `docs/SCOPE.md` §3 同步。
+
 ## [v0.8.0] - 2026-12-04
 
 ### 新增（MINOR：沙箱能力声明 `SandboxCapabilities`，E-V39-3 / I-V39.P3）
