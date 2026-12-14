@@ -8,6 +8,24 @@
 
 ## [Unreleased]
 
+### 修复（PATCH 候选：`otel` base-URL 默认路径，X-QA-AGENTIC-OPS P3 follow-up）
+
+- **问题（2026-12-14 集群内实测）**：`OTEL_EXPORTER_OTLP_ENDPOINT` 按 OTLP 规范是 **base URL**（不含路径），
+  但 `otel.NewProvider` 把 `Config.Endpoint` 直传 `otlptracehttp.WithEndpointURL`，而后者把入参当
+  **完整 URL**。路径为空时请求落到根 `/`，Tempo 回 `404 page not found`，span 全被静默丢弃
+  （analysis 日志：`traces export: failed to send to http://tempo...:4318/: 404 Not Found`）。
+- **修复**：`NewProvider` 经 `traceEndpointURL` 归一化 endpoint —— 路径为空或只有 `/` 时补规范路径
+  `/v1/traces`；显式给了路径的调用方一字不改。非法 URL 原样交给 exporter 报错，不在本层吞掉坏配置。
+- **口径**：`Config.Endpoint` 现在同时接受 base URL 与完整 URL 两种形态（之前只有后者成立）。
+  已按集群实测把 `/v1/traces` 写进 workload 的 8 个消费方**零影响**（路径非空 ⇒ 不改写）。
+- **判据**：`go test ./otel -run 'TestTraceEndpointURL|TestNewProviderPostsToDefaultTracesPath|TestNewProviderKeepsExplicitTracesPath' -v`
+  —— 表格 7 腿（base / 根斜杠 / 空白 / 查询串 / 两种显式路径 / 非法 URL）+ 两条**真 exporter** 腿
+  （OTLP/HTTP 请求实际打到 `/v1/traces`；显式路径不被二次拼接）。破坏验证：去掉 `traceEndpointURL`
+  直接传 `cfg.Endpoint` ⇒ base-URL 两条腿红（请求落在 `/`），还原复绿。
+- **谁被迫改代码**：无。这是路径归一化，导出面零变化（`docs/api-surface.txt` 未动）。
+- **应发版本**：`v0.9.1`（PATCH）。**本次未打 tag**：8 个消费仓升 pin 属各仓台账动作，
+  不在本单（X-QA-AGENTIC-OPS 本单只有 ui / kit 两仓）。
+
 ## [v0.9.0] - 2026-12-14
 
 ### 新增（MINOR：`otel` 追踪接线包，ADR-054 D5）

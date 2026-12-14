@@ -210,3 +210,95 @@ func TestInitWithoutEndpointIsNoopButKeepsPropagator(t *testing.T) {
 		t.Fatalf("不导出时仍必须能提取 traceparent，got remote=%v trace=%s", sc.IsRemote(), sc.TraceID())
 	}
 }
+
+// 2026-12-14 集群内实测：`OTEL_EXPORTER_OTLP_ENDPOINT` 是 base URL，但
+// `otlptracehttp.WithEndpointURL` 当完整 URL 用，路径为空时请求落到根 `/`，
+// Tempo 回 404、span 全丢。以下三条把「base URL 补默认路径」与
+// 「显式路径一字不改」两种形态都钉住。
+func TestTraceEndpointURLAppendsDefaultPathForBaseURL(t *testing.T) {
+	cases := []struct{ name, in, want string }{
+		{"base URL 无路径", "http://tempo.observability.svc:4318", "http://tempo.observability.svc:4318/v1/traces"},
+		{"base URL 只有根斜杠", "http://tempo.observability.svc:4318/", "http://tempo.observability.svc:4318/v1/traces"},
+		{"两端空白不去路径", "  http://tempo.observability.svc:4318  ", "http://tempo.observability.svc:4318/v1/traces"},
+		{"base URL 带查询串", "http://tempo:4318?tenant=x", "http://tempo:4318/v1/traces?tenant=x"},
+		{"显式路径不动", "http://tempo:4318/v1/traces", "http://tempo:4318/v1/traces"},
+		{"显式自定义路径不动", "http://tempo:4318/otlp/custom", "http://tempo:4318/otlp/custom"},
+		{"非法 URL 原样返回", "://bad", "://bad"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := traceEndpointURL(tc.in); got != tc.want {
+				t.Fatalf("traceEndpointURL(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+
+// 真 exporter 腿：不只测字符串，还要看 OTLP/HTTP 请求真的打到 `/v1/traces`。
+func TestNewProviderPostsToDefaultTracesPath(t *testing.T) {
+	paths := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case paths <- r.URL.Path:
+		default:
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	tp, err := NewProvider(context.Background(), Config{
+		ServiceName: "core", Endpoint: srv.URL, Insecure: true, SampleRatio: 1,
+	})
+	if err != nil {
+		t.Fatalf("NewProvider failed: %v", err)
+	}
+	_, span := tp.Tracer("test").Start(context.Background(), "op")
+	span.End()
+	if err := tp.ForceFlush(context.Background()); err != nil {
+		t.Fatalf("ForceFlush failed: %v", err)
+	}
+	_ = tp.Shutdown(context.Background())
+
+	select {
+	case got := <-paths:
+		if got != "/v1/traces" {
+			t.Fatalf("base URL 必须补到 /v1/traces（否则 collector 404、span 静默丢弃），got %q", got)
+		}
+	default:
+		t.Fatal("exporter 没有发出任何请求：base URL 未被使用")
+	}
+}
+
+func TestNewProviderKeepsExplicitTracesPath(t *testing.T) {
+	paths := make(chan string, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case paths <- r.URL.Path:
+		default:
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	tp, err := NewProvider(context.Background(), Config{
+		ServiceName: "core", Endpoint: srv.URL + "/otlp/custom", Insecure: true, SampleRatio: 1,
+	})
+	if err != nil {
+		t.Fatalf("NewProvider failed: %v", err)
+	}
+	_, span := tp.Tracer("test").Start(context.Background(), "op")
+	span.End()
+	if err := tp.ForceFlush(context.Background()); err != nil {
+		t.Fatalf("ForceFlush failed: %v", err)
+	}
+	_ = tp.Shutdown(context.Background())
+
+	select {
+	case got := <-paths:
+		if got != "/otlp/custom" {
+			t.Fatalf("显式路径必须一字不改（不得再拼 /v1/traces），got %q", got)
+		}
+	default:
+		t.Fatal("exporter 没有发出任何请求")
+	}
+}
