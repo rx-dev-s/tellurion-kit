@@ -89,7 +89,7 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
 <!-- matrix:begin -->
 | kit 版本 | 状态 | 支持的 contracts（`tellurion-contracts`） | 支持的 core（`tellurion`） | 支持的 agent（`tellurion-agent`） |
 |---|---|---|---|---|
-| `v0.9` | 已发版（`v0.9.0` 2026-12-14：新增 `otel` 追踪接线包——init / gin+stdlib 中间件 / 出站 transport / traceparent 与 `X-Request-ID` 关联，ADR-054 D5；**只增不改**，`observability` 一行未动） | 尚无 require | 待升 pin：core 与各服务仓接线须 ≥ `v0.9.0` | 尚无 require |
+| `v0.9` | 已发版（`v0.9.0` 2026-12-14：新增 `otel` 追踪接线包——init / gin+stdlib 中间件 / 出站 transport / traceparent 与 `X-Request-ID` 关联，ADR-054 D5；**只增不改**，`observability` 一行未动。`v0.9.1` 2026-12-15：修 `otel.NewProvider` 的 base-URL 默认路径——endpoint 路径为空 / 只有 `/` 时补 `/v1/traces`，显式路径不改写；PATCH，导出面零变化） | 尚无 require | 待升 pin：core 与各服务仓接线须 ≥ `v0.9.0`；`otel` 的 base-URL 形态（`OTEL_EXPORTER_OTLP_ENDPOINT` 不带路径）须 ≥ `v0.9.1`，否则 span 打到 `/` 被 404 静默丢弃 | 尚无 require |
 | `v0.8` | 已发版（`v0.8.0` 2026-12-06：`sandbox/runner` 新增机器可读能力声明 `SandboxCapabilities()`，`network` / `filesystem_chroot` / `syscall_filter` 全平台 `unsupported`，限制类按平台 `supported` / `partial` / `conditional`；**只增不改**，`Run` / `Limits` / `Options` 行为与签名一行未动。annotated tag `56e6ed8` → commit `d9b8a85`） | 尚无 require | 待升 pin：消费方若要用能力声明（MCP 沙箱选型等）须 ≥ `v0.8.0`；不用的话停在 `v0.7.0` 即可（导出面只增，无破坏性） | 尚无 require |
 | `v0.7` | 已发版（`v0.7.0` 2026-12-01：`statistics/process` 增 `FitHMM` / `Filter` / `HMMRollingStability` 与 `ErrNotConverged`（`I-V08.P2/P6`）；**只增不改**，GBM/OU 一行未动） | 尚无 require | 待升 pin：core 的 `I-V08.P3/P4`（在线滤波与 regime 路由）要消费 `FitHMM`，须 ≥ `v0.7.0`；`I-V06.P3/P4/P5` 的 GBM/OU 消费 ≥ `v0.6.0` 即可 | 尚无 require |
 | `v0.6` | 已发版（`v0.6.0` 2026-12-01：新增 `statistics/process` 子包（GBM/OU 闭式估计 + 诊断，I-V06.P1/P2）与 `auth` capability 声明（I-V02.P1）；**只增不改**，但 `ParseServiceToken` 拒收不带 `capabilities` 的老服务令牌，见 CHANGELOG） | 尚无 require | 待升 pin：core 的 `I-V06.P3/P4/P5`、`I-V08.P3/P4` 要消费 `statistics/process`，须 ≥ `v0.6.0` | 尚无 require |
@@ -142,6 +142,11 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
 - **不导出也算正常**：没有 `OTEL_EXPORTER_OTLP_ENDPOINT` 时返回 no-op 但仍安装 propagator；采样率 0 仍注入 traceparent（只是不导出）。
 - 判据：`otel` 包 6 条用例（含入站父上下文、`X-Trace-ID` 回写、未采样仍传播、无端点仍能提取）+ 3 条破坏验证（去掉 inject / 去掉 request_id 属性 / 跳过 propagator 安装各自变红）。导出面基线 `docs/api-surface.txt` 330 → 340 行。
 - **消费方口径**：12 仓接线须 ≥ `v0.9.0`；不接线的仓停在原 pin 零影响（无破坏性）。
+
+`v0.9.1` 已于 **2026-12-15** 发版（`X-QA-AGENTIC-OPS P3 follow-up`），PATCH、**只修不改面**；annotated tag 打在 `main` 上并 push。
+- **修什么**：`OTEL_EXPORTER_OTLP_ENDPOINT` 按 OTLP 规范是 base URL（不含路径），但 `otlptracehttp.WithEndpointURL` 把入参当**完整 URL**——路径为空时请求落到根 `/`，Tempo 回 `404 page not found`，span 全被静默丢弃（2026-12-14 集群内实测）。`NewProvider` 现在经 `traceEndpointURL` 归一化：路径为空或只有 `/` 时补 `/v1/traces`，显式给了路径的调用方一字不改，非法 URL 原样交给 exporter 报错。
+- **口径变化**：`Config.Endpoint` 同时接受 base URL 与完整 URL 两种形态（此前只有后者成立）；服务端地址配置没变，已把 `/v1/traces` 写进 endpoint 的消费方零影响。
+- **消费方口径**：`otel` 接线用 base-URL 形态的仓须 ≥ `v0.9.1`；写完整 URL 的仓停在 `v0.9.0` 不受影响。导出面基线 `docs/api-surface.txt` 340 行未动。
 
 ## 发版流程
 

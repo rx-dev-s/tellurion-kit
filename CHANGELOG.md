@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-### 修复（PATCH 候选：`otel` base-URL 默认路径，X-QA-AGENTIC-OPS P3 follow-up）
+## [v0.9.1] - 2026-12-15
+
+### 修复（PATCH：`otel` base-URL 默认路径，X-QA-AGENTIC-OPS P3 follow-up）
 
 - **问题（2026-12-14 集群内实测）**：`OTEL_EXPORTER_OTLP_ENDPOINT` 按 OTLP 规范是 **base URL**（不含路径），
   但 `otel.NewProvider` 把 `Config.Endpoint` 直传 `otlptracehttp.WithEndpointURL`，而后者把入参当
@@ -23,8 +25,8 @@
   （OTLP/HTTP 请求实际打到 `/v1/traces`；显式路径不被二次拼接）。破坏验证：去掉 `traceEndpointURL`
   直接传 `cfg.Endpoint` ⇒ base-URL 两条腿红（请求落在 `/`），还原复绿。
 - **谁被迫改代码**：无。这是路径归一化，导出面零变化（`docs/api-surface.txt` 未动）。
-- **应发版本**：`v0.9.1`（PATCH）。**本次未打 tag**：8 个消费仓升 pin 属各仓台账动作，
-  不在本单（X-QA-AGENTIC-OPS 本单只有 ui / kit 两仓）。
+- **已发版**：`v0.9.1`（PATCH），2026-12-15 打 annotated tag 并 push（`main` 上）。
+  8 个消费仓升 pin 属各仓台账动作，不在本单（X-QA-AGENTIC-OPS 本单只有 ui / kit 两仓）。
 
 ## [v0.9.0] - 2026-12-14
 
