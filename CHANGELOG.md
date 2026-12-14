@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-### 新增（MINOR 待发：`otel` 追踪接线包，ADR-054 D5）
+## [v0.9.0] - 2026-12-14
+
+### 新增（MINOR：`otel` 追踪接线包，ADR-054 D5）
 
 - **ADR-054 D5（2026-12-14）**：新增包 `otel`，把 12 个仓的追踪接线收成一份共享机制：
   `Init` / `NewProvider`（OTLP HTTP exporter、`ParentBased(TraceIDRatioBased)` 采样、resource 只写
@@ -22,7 +24,7 @@
 - **只增不改**：`observability` 包一行未动；新包单向依赖 `observability`（只在 `Transport` 里读
   `RequestIDFromContext`），不新增反向边。
 - **谁被迫改代码**：无。消费方（core / agent / 各服务仓）在 kit 发版升 pin 后才可接线；未升 pin 的仓零影响。
-- **应发版本**：`v0.9.0`（MINOR）。**未发版**：跨仓 wiring 需要先有 tag（ADR-D31 只认 tag，禁 `replace`）。
+- **应发版本**：`v0.9.0`（MINOR）。**已发版**：2026-12-14 打 annotated tag 并 push（`main` 上）。
 - 同批：`tools/check_scope` 的登记包清单加入 `otel`（14 包），夹具与 `docs/SCOPE.md` §3 同步。
 
 ## [v0.8.0] - 2026-12-04

@@ -89,6 +89,7 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
 <!-- matrix:begin -->
 | kit 版本 | 状态 | 支持的 contracts（`tellurion-contracts`） | 支持的 core（`tellurion`） | 支持的 agent（`tellurion-agent`） |
 |---|---|---|---|---|
+| `v0.9` | 已发版（`v0.9.0` 2026-12-14：新增 `otel` 追踪接线包——init / gin+stdlib 中间件 / 出站 transport / traceparent 与 `X-Request-ID` 关联，ADR-054 D5；**只增不改**，`observability` 一行未动） | 尚无 require | 待升 pin：core 与各服务仓接线须 ≥ `v0.9.0` | 尚无 require |
 | `v0.8` | 已发版（`v0.8.0` 2026-12-06：`sandbox/runner` 新增机器可读能力声明 `SandboxCapabilities()`，`network` / `filesystem_chroot` / `syscall_filter` 全平台 `unsupported`，限制类按平台 `supported` / `partial` / `conditional`；**只增不改**，`Run` / `Limits` / `Options` 行为与签名一行未动。annotated tag `56e6ed8` → commit `d9b8a85`） | 尚无 require | 待升 pin：消费方若要用能力声明（MCP 沙箱选型等）须 ≥ `v0.8.0`；不用的话停在 `v0.7.0` 即可（导出面只增，无破坏性） | 尚无 require |
 | `v0.7` | 已发版（`v0.7.0` 2026-12-01：`statistics/process` 增 `FitHMM` / `Filter` / `HMMRollingStability` 与 `ErrNotConverged`（`I-V08.P2/P6`）；**只增不改**，GBM/OU 一行未动） | 尚无 require | 待升 pin：core 的 `I-V08.P3/P4`（在线滤波与 regime 路由）要消费 `FitHMM`，须 ≥ `v0.7.0`；`I-V06.P3/P4/P5` 的 GBM/OU 消费 ≥ `v0.6.0` 即可 | 尚无 require |
 | `v0.6` | 已发版（`v0.6.0` 2026-12-01：新增 `statistics/process` 子包（GBM/OU 闭式估计 + 诊断，I-V06.P1/P2）与 `auth` capability 声明（I-V02.P1）；**只增不改**，但 `ParseServiceToken` 拒收不带 `capabilities` 的老服务令牌，见 CHANGELOG） | 尚无 require | 待升 pin：core 的 `I-V06.P3/P4/P5`、`I-V08.P3/P4` 要消费 `statistics/process`，须 ≥ `v0.6.0` | 尚无 require |
@@ -135,6 +136,12 @@ TEST_REDIS_URL="redis://127.0.0.1:6379/0" \
 - `sandbox/runner` 新增机器可读能力声明 `SandboxCapabilities()`：`network` / `filesystem_chroot` / `syscall_filter` 全平台 `unsupported`（三项分别需要网络命名空间、chroot/CAP_SYS_ADMIN、seccomp-bpf，本包不用——如实声明，不补能力），限制类按平台 `supported` / `partial` / `conditional`。
 - 声明与运行时拒绝由各平台 `limitSupport()` **同一张表**派生（`unenforceableLimits()`），POSIX `prepareArgv` 另加 fail-closed 一致性检查；判据 `TestCapabilityDeclared` / `TestCapabilityDeclarationMatchesRuntime`。
 - **消费方口径**：要用能力声明的仓（如 core / agent 的 MCP 沙箱选型）须 ≥ `v0.8.0`；不用的话停在 `v0.7.0` 即可（只增，无破坏性）。导出面基线 `docs/api-surface.txt` 311 → 330 行。
+
+`v0.9.0` 已于 **2026-12-14** 发版（`ADR-054 D5`），MINOR、**只增不改**；annotated tag 打在 `main` 上并 push。
+- 新增 `otel` 包：`Init` / `NewProvider`（OTLP HTTP exporter、`ParentBased(TraceIDRatioBased)` 采样、resource 只写 `service.name` / `service.version`）、`ConfigFromEnv`（只读标准 `OTEL_*`）、gin 与 stdlib 两版 server span 中间件（入站 `traceparent` 优先、`X-Request-ID` 记为 `http.request_id`、`trace_id` 回写 `X-Trace-ID`）、出站 `Transport`。
+- **不导出也算正常**：没有 `OTEL_EXPORTER_OTLP_ENDPOINT` 时返回 no-op 但仍安装 propagator；采样率 0 仍注入 traceparent（只是不导出）。
+- 判据：`otel` 包 6 条用例（含入站父上下文、`X-Trace-ID` 回写、未采样仍传播、无端点仍能提取）+ 3 条破坏验证（去掉 inject / 去掉 request_id 属性 / 跳过 propagator 安装各自变红）。导出面基线 `docs/api-surface.txt` 330 → 340 行。
+- **消费方口径**：12 仓接线须 ≥ `v0.9.0`；不接线的仓停在原 pin 零影响（无破坏性）。
 
 ## 发版流程
 
