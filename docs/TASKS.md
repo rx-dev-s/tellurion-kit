@@ -39,7 +39,8 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
 - **① 目标**：在 `statistics/process` 提供 GBM 与 OU 的参数估计与诊断，使下游能在**同一份口径**上做波动率路径生成、
   均值回归过滤与稳定性研究；预估不出来的输入必须显式失败，不许给「看起来合理」的参数。
 - **② 上下文**：设计 §V-06 取证记录「kit `statistics` 只有 `basic/correlation/percentile/regression`，无 process 包」；
-  `I-V06.P3/P4/P5` 的消费点（`pkg/risk/regime.go` 接 OU、`pkg/backtest` 的 GBM 基准与估计器版本快照）在 core，不在本仓。
+  `I-V06.P3/P4/P5` 的消费点（`pkg/risk/regime.go` 接 OU、`pkg/backtest` 的 GBM 基准与估计器版本快照）在 core，不在本仓；
+  core 已收口 `I-V06.P3/P5`（`CORE-V2-V06-OU-CONSUMPTION` ✅ 2026-12-01）与 `I-V06.P4`（`CORE-V2-V06-PROCESS-PROVENANCE` ✅ 2026-12-01），现状见 §二 跨仓指针。
 - **③ 要求**：`FitGBM(prices, dt)` 用对数收益的闭式高斯 MLE（`σ=s/√dt`、`μ=mean/dt+σ²/2`）；`FitOU(series, dt)` 用 AR(1)
   精确离散化反解（`θ=-ln b/dt`、`μ=a/(1-b)`、`σ=√(2θ·Var(e)/(1-b²))`）；`Diagnose()` 给逐参数 95% CI、残差 Ljung-Box、
   分半稳定性并输出 `Usable`/`Reasons`；`dt` 与全部参数由调用方显式传入，**不内置年化窗口或交易日历**；结果全部
@@ -56,8 +57,9 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
 - **破坏验证**（临时目录副本，不在共享工作树）：删 `σ²/2` 修正 ⇒ drift 恢复红（误差 0.498）；OU 方差改成 `√Var(e)` ⇒
   波动率红（0.246 对 0.5）；Ljung-Box 恒过 ⇒ 误用用例红；稳定性恒过 ⇒ 突变用例红；逐字节还原后全绿。
 - **发版**：`v0.6.0`（2026-12-01，annotated tag 打在 `main` 上并 push）——与 `KIT-V2-W0-CAPABILITY` 两项 MINOR 一并发出；下游 analytics / core 的 pin 门槛自此为 `v0.6.0`。
-- **挂起 / 外仓项**：`I-V06.P3/P5`（core `pkg/risk/regime.go` 接 OU、失败标「不可用」）与 `I-V06.P4`（`pkg/backtest/provenance.go`
-  增估计器版本/窗口/参数）**不在本仓**，见 §二 跨仓指针的重开条件。
+- **外仓项（已收口，只留指针）**：`I-V06.P3/P5`（core `pkg/risk/regime.go` 接 OU、失败标「不可用」）与 `I-V06.P4`（`pkg/backtest/provenance.go`
+  增估计器版本/窗口/参数）**不在本仓**；core 已收口（`CORE-V2-V06-OU-CONSUMPTION` / `CORE-V2-V06-PROCESS-PROVENANCE` ✅ 2026-12-01，
+  core 现 require 本仓 `v0.9.1`），退出信号见 §二 跨仓指针。
 
 #### KIT-V2-W4-HMM-ESTIMATOR · HMM 估计器 `statistics/process/hmm.go`（离线估计 + 滚动重估）[P0] ✅ 2026-12-01（`0c6573e`）
 
@@ -68,7 +70,8 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
 - **① 目标**：在 `statistics/process` 提供高斯隐马尔可夫模型的历史窗估计、因果滤波与滚动重估稳定性判定，
   使下游能在**同一份口径**上做状态推断；状态数必须由判据选出，估不出来 / 不收敛必须报错且**不返回参数**。
 - **② 上下文**：设计 §V-08 取证记录「`pkg/risk/regime.go` 是 MA+波动规则，无 HMM 估计与滤波；kit 无 HMM；
-  analytics 无 regime 研究文件」。`I-V08.P1/P3/P4` 的落点在 core `pkg/risk`，`P5` 在 analytics，均不在本仓。
+  analytics 无 regime 研究文件」。`I-V08.P1/P3/P4` 的落点在 core `pkg/risk`，`P5` 在 analytics，均不在本仓；
+  `P3` 已随 core `CORE-V2-V08-HMM-CONSUMPTION` ✅ 2026-12-15 收口、`P5` 随 analytics ✅ 2026-12-01 收口，`P1` 只落因果两维（更宽特征集未交付），现状见 §二 跨仓指针。
 - **③ 要求**：`FitHMM(observations, asOf, HMMOptions)` 只读 `[asOf-Window, asOf)`；`Window` 无默认值；3 个确定性初值 +
   BIC（`-2logL + k·ln n`）选状态数；对数域前向-后向、固定求和顺序、无 map、无随机数；`Filter` 只做前向因果滤波；
   `HMMRollingStability` 以合并标准差 / 概率为单位判定均值与转移漂移；结果全部 `float64`/`int` + JSON tag。
@@ -89,7 +92,8 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
   可解析实测：`git ls-remote --tags origin` 见 `refs/tags/v0.7.0` 与 `^{}`（= `85c5150`）、`go list -m …@v0.7.0` 命中、
   `GOPROXY=direct go list -m -versions` 列出到 `v0.7.0`、仓外临时模块 `go get …@v0.7.0` 后 `go run` 成功调 `FitHMM`/`Filter`。
   下游 core `I-V08.P3/P4` 与 analytics `E-V08-3` 的 pin 门槛自此为 `v0.7.0`。
-- **挂起 / 外仓项**：`I-V08.P1/P3/P4`（core）与 `P5`（analytics）**不在本仓**，见 §二 跨仓指针的重开条件。
+- **外仓项（已收口，只留指针）**：`I-V08.P1/P3/P4`（core）与 `P5`（analytics）**不在本仓**；`P3` 已随 core `CORE-V2-V08-HMM-CONSUMPTION`
+  ✅ 2026-12-15 收口、`P5` 已随 analytics ✅ 2026-12-01 收口；`P1` 的更宽特征集与 `P4` 的装配接线仍挂起，退出信号见 §二 跨仓指针。
 
 
 #### AGENT-V2-W5-MCP-SANDBOX-NETWORK-DECLARATION · 沙箱能力声明 `SandboxCapabilities` [P0] ✅ 2026-12-04
