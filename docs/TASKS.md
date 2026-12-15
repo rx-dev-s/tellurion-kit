@@ -39,7 +39,8 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
 - **① 目标**：在 `statistics/process` 提供 GBM 与 OU 的参数估计与诊断，使下游能在**同一份口径**上做波动率路径生成、
   均值回归过滤与稳定性研究；预估不出来的输入必须显式失败，不许给「看起来合理」的参数。
 - **② 上下文**：设计 §V-06 取证记录「kit `statistics` 只有 `basic/correlation/percentile/regression`，无 process 包」；
-  `I-V06.P3/P4/P5` 的消费点（`pkg/risk/regime.go` 接 OU、`pkg/backtest` 的 GBM 基准与估计器版本快照）在 core，不在本仓。
+  `I-V06.P3/P4/P5` 的消费点（`pkg/risk/regime.go` 接 OU、`pkg/backtest` 的 GBM 基准与估计器版本快照）在 core，不在本仓；
+  core 已收口 `I-V06.P3/P5`（`CORE-V2-V06-OU-CONSUMPTION` ✅ 2026-12-01）与 `I-V06.P4`（`CORE-V2-V06-PROCESS-PROVENANCE` ✅ 2026-12-01），现状见 §二 跨仓指针。
 - **③ 要求**：`FitGBM(prices, dt)` 用对数收益的闭式高斯 MLE（`σ=s/√dt`、`μ=mean/dt+σ²/2`）；`FitOU(series, dt)` 用 AR(1)
   精确离散化反解（`θ=-ln b/dt`、`μ=a/(1-b)`、`σ=√(2θ·Var(e)/(1-b²))`）；`Diagnose()` 给逐参数 95% CI、残差 Ljung-Box、
   分半稳定性并输出 `Usable`/`Reasons`；`dt` 与全部参数由调用方显式传入，**不内置年化窗口或交易日历**；结果全部
@@ -56,8 +57,9 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
 - **破坏验证**（临时目录副本，不在共享工作树）：删 `σ²/2` 修正 ⇒ drift 恢复红（误差 0.498）；OU 方差改成 `√Var(e)` ⇒
   波动率红（0.246 对 0.5）；Ljung-Box 恒过 ⇒ 误用用例红；稳定性恒过 ⇒ 突变用例红；逐字节还原后全绿。
 - **发版**：`v0.6.0`（2026-12-01，annotated tag 打在 `main` 上并 push）——与 `KIT-V2-W0-CAPABILITY` 两项 MINOR 一并发出；下游 analytics / core 的 pin 门槛自此为 `v0.6.0`。
-- **挂起 / 外仓项**：`I-V06.P3/P5`（core `pkg/risk/regime.go` 接 OU、失败标「不可用」）与 `I-V06.P4`（`pkg/backtest/provenance.go`
-  增估计器版本/窗口/参数）**不在本仓**，见 §二 跨仓指针的重开条件。
+- **外仓项（已收口，只留指针）**：`I-V06.P3/P5`（core `pkg/risk/regime.go` 接 OU、失败标「不可用」）与 `I-V06.P4`（`pkg/backtest/provenance.go`
+  增估计器版本/窗口/参数）**不在本仓**；core 已收口（`CORE-V2-V06-OU-CONSUMPTION` / `CORE-V2-V06-PROCESS-PROVENANCE` ✅ 2026-12-01，
+  core 现 require 本仓 `v0.9.1`），退出信号见 §二 跨仓指针。
 
 #### KIT-V2-W4-HMM-ESTIMATOR · HMM 估计器 `statistics/process/hmm.go`（离线估计 + 滚动重估）[P0] ✅ 2026-12-01（`0c6573e`）
 
@@ -68,7 +70,8 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
 - **① 目标**：在 `statistics/process` 提供高斯隐马尔可夫模型的历史窗估计、因果滤波与滚动重估稳定性判定，
   使下游能在**同一份口径**上做状态推断；状态数必须由判据选出，估不出来 / 不收敛必须报错且**不返回参数**。
 - **② 上下文**：设计 §V-08 取证记录「`pkg/risk/regime.go` 是 MA+波动规则，无 HMM 估计与滤波；kit 无 HMM；
-  analytics 无 regime 研究文件」。`I-V08.P1/P3/P4` 的落点在 core `pkg/risk`，`P5` 在 analytics，均不在本仓。
+  analytics 无 regime 研究文件」。`I-V08.P1/P3/P4` 的落点在 core `pkg/risk`，`P5` 在 analytics，均不在本仓；
+  `P3` 已随 core `CORE-V2-V08-HMM-CONSUMPTION` ✅ 2026-12-15 收口、`P5` 随 analytics ✅ 2026-12-01 收口，`P1` 只落因果两维（更宽特征集未交付），现状见 §二 跨仓指针。
 - **③ 要求**：`FitHMM(observations, asOf, HMMOptions)` 只读 `[asOf-Window, asOf)`；`Window` 无默认值；3 个确定性初值 +
   BIC（`-2logL + k·ln n`）选状态数；对数域前向-后向、固定求和顺序、无 map、无随机数；`Filter` 只做前向因果滤波；
   `HMMRollingStability` 以合并标准差 / 概率为单位判定均值与转移漂移；结果全部 `float64`/`int` + JSON tag。
@@ -89,7 +92,8 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
   可解析实测：`git ls-remote --tags origin` 见 `refs/tags/v0.7.0` 与 `^{}`（= `85c5150`）、`go list -m …@v0.7.0` 命中、
   `GOPROXY=direct go list -m -versions` 列出到 `v0.7.0`、仓外临时模块 `go get …@v0.7.0` 后 `go run` 成功调 `FitHMM`/`Filter`。
   下游 core `I-V08.P3/P4` 与 analytics `E-V08-3` 的 pin 门槛自此为 `v0.7.0`。
-- **挂起 / 外仓项**：`I-V08.P1/P3/P4`（core）与 `P5`（analytics）**不在本仓**，见 §二 跨仓指针的重开条件。
+- **外仓项（已收口，只留指针）**：`I-V08.P1/P3/P4`（core）与 `P5`（analytics）**不在本仓**；`P3` 已随 core `CORE-V2-V08-HMM-CONSUMPTION`
+  ✅ 2026-12-15 收口、`P5` 已随 analytics ✅ 2026-12-01 收口；`P1` 的更宽特征集与 `P4` 的装配接线仍挂起，退出信号见 §二 跨仓指针。
 
 
 #### AGENT-V2-W5-MCP-SANDBOX-NETWORK-DECLARATION · 沙箱能力声明 `SandboxCapabilities` [P0] ✅ 2026-12-04
@@ -145,13 +149,13 @@ verified-by: 2026-12-15 `X-CI-BASELINE-PIN` 的 kit 腿收口 ✅——CI 新增
 |---|---|
 | 契约形状与版本纪律 | `tellurion-contracts:docs/TASKS.md` |
 | core 侧装配与鉴权消费 | `tellurion:docs/TASKS.md` |
-| `I-V06.P3/P5` 消费点（OU 接 `pkg/risk/regime.go`：均值回归过滤 + 失败标「不可用」，不得沿用旧值） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{regime.go,regime_filter.go}`。重开条件：本仓已发版 `v0.6.0`（含 `statistics/process`，2026-12-01），core 升 pin 到 ≥ `v0.6.0` 即可开工 |
-| `I-V06.P4` 版本与快照（`pkg/backtest/provenance.go` 增估计器版本 / 窗口 / 参数） | **落点在 core，不在本仓**：`tellurion:pkg/backtest/provenance.go`。重开条件同上（缺版本即拒绝晋级）；本仓只承诺估计器输出可被原样写进快照 |
-| `E-V06-2` 真实数据校准报告 | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/process_calibration.go` + `reports/v2/E-V06-2/calibration.md`；重开条件 = 本仓估计器与诊断可用 + 有真实数据供给 |
-| `I-V08.P1` 特征与因果标准化（`pkg/risk/regime.go` 特征改由 `pkg/feature` 提供，历史窗拟合） | **落点在 core，不在本仓**：`tellurion:pkg/risk/regime.go`。重开条件：本仓已发版 `v0.7.0`（HMM 估计器，2026-12-01），core 升 pin 到 ≥ `v0.7.0` 后开工；门禁 `go test ./pkg/risk -run TestRegimeFeaturesCausal -v` 未建前不得声称通过 |
-| `I-V08.P3` 在线推断（`pkg/risk/regime_filter.go` 新增文件，概率缺失回退规则基线） | **落点在 core，不在本仓**：`tellurion:pkg/risk/regime_filter.go`。重开条件同上；本仓只提供 `(HMMFit).Filter` 的因果前向结果，不做业务侧回退 |
-| `I-V08.P4` 消费（`pkg/risk/{policy,manager}.go` 接 regime → 参数包路由） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{policy,manager}.go`。重开条件同上；路由失败默认防守包由 core 定 |
-| `I-V08.P5` OOS 验证（`internal/analysis/regime_study.go` 稳定性 / OOS 增量） | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/regime_study.go` + `reports/v2/E-V08-3/regime-study.md`；重开条件 = 本仓 `v0.7.0` 的 `HMMRollingStability` 可被调用 + 有真实数据供给；无增益须记录并保留规则基线 |
+| `I-V06.P3/P5` 消费点（OU 接 `pkg/risk/regime.go`：均值回归过滤 + 失败标「不可用」，不得沿用旧值） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{regime.go,regime_filter.go}`。**core 已收口**：`CORE-V2-V06-OU-CONSUMPTION` ✅ 2026-12-01（消费本仓 `statistics/process.FitOU`，不可用显式标 `unavailable` 且不沿用旧值），core `go.mod` 现 require 本仓 `v0.9.1`（≥ `v0.6.0`）；本仓指针保留。退出信号：core 把 pin 降回 < `v0.6.0`，或消费点被删 / 改为自写估计器 ⇒ 回本仓重开指针。**P3 未收的另一半**：GBM 基准腿在 core `CORE-V2-V06-GBM-BASELINE` 仍 ⏸（等设计澄清 `factor_derive` 的比较对象），不属本仓 |
+| `I-V06.P4` 版本与快照（`pkg/backtest/provenance.go` 增估计器版本 / 窗口 / 参数） | **落点在 core，不在本仓**：`tellurion:pkg/backtest/provenance.go`。**core 已收口**：`CORE-V2-V06-PROCESS-PROVENANCE` ✅ 2026-12-01（快照携估计器 `Method` / `Version` / `Window` / `AsOf`，缺版本即拒绝晋级），core pin 现 `v0.9.1`；本仓指针保留。退出信号：估计器身份字段被删、或快照不再要求版本 ⇒ 回本仓重开指针；本仓只承诺估计器输出可被原样写进快照 |
+| `E-V06-2` 真实数据校准报告 | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/process_calibration.go` + `reports/v2/E-V06-2/calibration.md`。**analytics 已收口**：`ANALYTICS-V2-W4-CALIBRATION` ✅ 2026-12-01（commit `475be84`，独立 data 实例取真实 1d/qfq 快照，消费本仓 GBM/OU 与诊断）；本仓指针保留。退出信号：本仓估计器 / 诊断导出面变更或删除 ⇒ analytics 须重跑校准并对表 |
+| `I-V08.P1` 特征与因果标准化（`pkg/risk/regime.go` 特征改由 `pkg/feature` 提供，历史窗拟合） | **落点在 core，不在本仓**：`tellurion:pkg/risk/regime.go`。**core 部分收口**（2026-12-16 复核）：因果两维随 `CORE-V2-V08-HMM-CONSUMPTION` ✅ 2026-12-15 落地（`regime_filter.go` 的 `RegimeObservationsFromBars`：截面等权对数收益 + 5 日已实现波动，只用历史值、缺失跳过不补 0；门禁 `go test ./pkg/risk -run 'TestHMMObservationsCausal' -count=1` 已建），设计表更宽的 Feature 集合（换手 / 宽度 / 流动性 / 价差）**未交付**且 core 无对应单；本仓指针保留。退出信号：core 补更宽特征面时须按同一因果口径过同一门禁 |
+| `I-V08.P3` 在线推断（`pkg/risk/regime_filter.go` 新增文件，概率缺失回退规则基线） | **落点在 core，不在本仓**：`tellurion:pkg/risk/regime_filter.go`。**core 已收口**：`CORE-V2-V08-HMM-CONSUMPTION` ✅ 2026-12-15（`RegimeFilter` / `RegimeHMMSession` 真调 `process.FitHMM` 做因果前向，日循环与 run 读面均有消费），core pin 现 `v0.9.1`（≥ `v0.7.0`）；本仓指针保留。退出信号：pin 降回 < `v0.7.0`，或 `FitHMM` / `Filter` 导出面变更 ⇒ 本仓先发版、core 重升 pin；本仓只提供 `(HMMFit).Filter` 的因果前向结果，不做业务侧回退 |
+| `I-V08.P4` 消费（`pkg/risk/{policy,manager}.go` 接 regime → 参数包路由） | **落点在 core，不在本仓**：`tellurion:pkg/risk/{policy,manager}.go`。**core 部分收口**：判据与来源面已落（`CORE-V2-V08-P4-PACK-PROVENANCE` ✅ 2026-12-01 + `regime_pack_provenance.go` / `regime_routing.go`，路由结果必带 `pack_version` / `pack_source` / `fallback_reason`），但「把 `RegimeRoutingTable` 装配进 `Policy` / `manager` 并写进 run provenance」仍挂起（core 台账登记为 `CORE-V2-V08-HMM-CONSUMPTION` 的重开条件，「参数包来源未裁决」）；本仓指针保留。退出信号：core 给出包来源并完成接线；路由失败默认防守包由 core 定 |
+| `I-V08.P5` OOS 验证（`internal/analysis/regime_study.go` 稳定性 / OOS 增量） | **落点在 analytics，不在本仓**：`tellurion-analytics:internal/analysis/regime_study.go` + `reports/v2/E-V08-3/regime-study.md`。**analytics 已收口**：`I-V08.P5`（与 `I-V38.P3` 同批）✅ 2026-12-01（commit `1c03105`，`HMMRollingStability` 已消费，产物 `reports/v2/E-V08-3/{regime-study.md,metrics.json,mutation.log}`）；本仓指针保留。退出信号：本仓 `HMMRollingStability` 导出面变更 / 删除 ⇒ analytics 须重跑；无增益须记录并保留规则基线 |
 
 ## 维护本文件
 
