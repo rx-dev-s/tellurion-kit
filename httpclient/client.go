@@ -35,6 +35,7 @@ func New(baseURL string, timeout time.Duration, maxRetries int) *Client {
 				IdleConnTimeout:     90 * time.Second,
 			},
 		},
+		//lint:ignore SA1019 httpclient.New has no logger injection point yet; the documented compatibility shell is the only behavior-preserving source until the next MAJOR removes it.
 		logger:     logging.Logger,
 		maxRetries: maxRetries,
 	}

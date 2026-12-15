@@ -1,6 +1,6 @@
 name: CI
 
-# 本仓最小门禁（ADR-D29 R2「单仓可自证」）：格式 + 构建 + 静态检查 + 包边界核对 + 版本纪律核对 + 测试。
+# 本仓最小门禁（ADR-D29 R2「单仓可自证」）：格式 + 构建 + vet + staticcheck + 包边界核对 + 版本纪律核对 + 测试。
 # 本仓**不得** checkout 其他仓 —— 需要别的仓源码才能过，就是边界画错了。
 on:
   push:
@@ -41,6 +41,14 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      # X-CI-BASELINE-PIN 的 kit 腿：staticcheck 全包执行（`./...`，含测试文件），不缩面、不用 @latest。
+      # 版本钉 v0.8.2 —— 与 data / risk / strategy / contracts CI 上已验证的版本一致；
+      # 与 go.mod 的 go 1.26.12 / 本 job 工具链实测兼容（2026-12-15 本机 0 finding）。
+      - name: Staticcheck（v0.8.2，全包）
+        env:
+          STATICCHECK_VERSION: v0.8.2
+        run: go run honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION} ./...
+
       - name: 包边界核对（KT-01 护栏：业务词 / 越界 import / SCOPE.md 未登记包 即红）
         run: go run ./tools/check_scope
 
@@ -57,23 +65,24 @@ jobs:
       # KIT-COVERAGE-FLOOR：覆盖率门（X-COVERAGE-FLOOR 本仓腿）。
       # 阈值 = 2026-11-13 本机全量实测 86.4% - 5 点 = 81%（先测后设，不猜数）。
       # 执法者 = `go tool cover`（语句加权）；空壳测试抬覆盖不被接受。
-      - name: Test（覆盖率门 ≥ 81%）
+      #
+      # KT-12：并发面的机械判据。`-count=1` 只证明「逻辑对」，证明不了「并发安全」。
+      # 覆盖面 = **全仓**（不缩小到三包），理由见 docs/TASKS.md KT-12 ③：
+      # 缩小覆盖面会让读者以为其余包已过竞态检测，那是假账。
+      # 本机 Windows 无 gcc ⇒ 这一步只能在 Linux runner 上取证（CGO_ENABLED=1 是 -race 的前提）。
+      #
+      # X-CI-BASELINE-PIN ③（kit 腿）：原先「全量 go test」+「全量 -race」跑两遍同一套件。
+      # KT-12 不让缩 -race 覆盖面，因此把覆盖率门并入同一次 -race 执行：
+      # 一次套件同时取证「无竞态」与「语句覆盖 ≥ 81%」，判据口径不变、套件只跑一遍。
+      - name: Test（全仓 -race + 覆盖率门 ≥ 81%）
         run: |
-          go test ./... -count=1 -coverprofile=coverage.out
+          go test ./... -race -count=1 -coverprofile=coverage.out
           total="$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/,"",$3); print $3}')"
           echo "total coverage: ${total}%"
           if awk -v t="$total" 'BEGIN { exit !(t+0 < 81) }'; then
             echo "覆盖率 ${total}% 低于阈值 81%（2026-11-13 实测 86.4% - 5 点）"
             exit 1
           fi
-
-      # KT-12：并发面的机械判据。`-count=1` 只证明「逻辑对」，证明不了「并发安全」——
-      # httpserver / auth / db / observability 这些包的共享状态一旦被无锁读写，
-      # 上面那步是绿的。覆盖面 = **全仓**（不缩小到三包），理由见 docs/TASKS.md KT-12 ③：
-      # 缩小覆盖面会让读者以为其余包已过竞态检测，那是假账。
-      # 本机 Windows 无 gcc ⇒ 这一步只能在 Linux runner 上取证（CGO_ENABLED=1 是 -race 的前提）。
-      - name: Test -race（覆盖面：全仓所有包）
-        run: go test ./... -race -count=1
 
   # C4（2026-12-12）：`-tags=integration` 的真库/真 Redis 腿不再「无人跑」。
   # 之前这些文件只在本地手动带 tag 才会编译，CI 里连编译都没发生 ——

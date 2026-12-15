@@ -73,7 +73,7 @@ func TestGinMiddlewareExportsSpanAndCorrelatesRequestID(t *testing.T) {
 	}
 	attrs := map[string]string{}
 	for _, kv := range span.Attributes {
-		attrs[string(kv.Key)] = kv.Value.Emit()
+		attrs[string(kv.Key)] = kv.Value.String()
 	}
 	if attrs[attrRequestID] != "rid-123" {
 		t.Fatalf("X-Request-ID 必须进 span 属性，got %v", attrs)
