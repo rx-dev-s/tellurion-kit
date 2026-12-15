@@ -143,11 +143,6 @@ type pattern struct {
 	Severity Severity
 	Message  string
 	Re       *regexp.Regexp
-	// lineRE, if non-nil, is applied to each source line and
-	// re-compiled per line so we can produce accurate Line numbers.
-	// When nil, we use Re on the full source and approximate the
-	// line by counting newlines.
-	lineRE func(line string) bool
 }
 
 // builtinPatterns is the default registry. Callers can extend it via

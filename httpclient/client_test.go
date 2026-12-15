@@ -3,7 +3,6 @@ package httpclient
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -501,7 +500,7 @@ func TestDo_RetryCount(t *testing.T) {
 	if atomic.LoadInt32(&attempts) != 3 {
 		t.Errorf("expected 3 total attempts, got %d", atomic.LoadInt32(&attempts))
 	}
-	errMsg := fmt.Sprintf("max retries (2) exceeded")
+	errMsg := "max retries (2) exceeded"
 	if !containsStr(err.Error(), errMsg) {
 		t.Errorf("expected error to mention max retries, got: %s", err.Error())
 	}

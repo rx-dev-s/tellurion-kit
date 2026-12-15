@@ -26,13 +26,15 @@
 ```bash
 go build ./...
 go vet ./...
+go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...   # staticcheck 全包（CI 同款，X-CI-BASELINE-PIN；钉版 v0.8.2）
 go run ./tools/check_scope          # 包边界 ↔ docs/SCOPE.md 逐包清单（CI 同款，KT-01 护栏）
 go run ./tools/check_release_matrix # 版本规则表 + 兼容矩阵 ↔ CHANGELOG ↔ tag（KT-02 护栏）
 go run ./tools/check_surface_freeze # 导出面 ↔ docs/api-surface.txt 逐行指纹（KIT-SURFACE-FREEZE 护栏）
-go test ./...
+go test ./...                       # 全量单测（本机快跑）
+go test ./... -race -count=1 -coverprofile=coverage.out  # CI 同款：竞态 + 覆盖率门，一次套件两判据（-race 需 cgo）
 ```
 
-本仓**单独 checkout 就能跑通**上面六条。需要别的仓源码才过 → 边界错了，不是加 `replace` 能解决的问题。
+本仓**单独 checkout 就能跑通**上面八条。需要别的仓源码才过 → 边界错了，不是加 `replace` 能解决的问题。
 
 `db` 的三条真服务腿挂在 build tag 上，默认不跑（`go test ./...` 不含它们）：
 
