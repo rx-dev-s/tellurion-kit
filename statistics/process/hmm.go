@@ -476,27 +476,44 @@ func (f HMMFit) Filter(observations [][]float64) (HMMFilterResult, error) {
 // than two windows fit before the start of the series; otherwise any error of
 // the underlying FitHMM call, prefixed with the as-of index that failed.
 func HMMRollingStability(observations [][]float64, asOf int, options HMMOptions, rolling HMMRollingOptions) (HMMStability, error) {
-	opts, err := options.normalized()
+	opts, rolling, err := prepareHMMRolling(options, rolling, asOf, len(observations))
 	if err != nil {
 		return HMMStability{}, err
 	}
-	if asOf <= 0 || asOf > len(observations) {
-		return HMMStability{}, fmt.Errorf("%w: as-of index must be in [1, %d], got %d",
-			ErrInvalidInput, len(observations), asOf)
+	ends, err := rollingWindowEnds(asOf, rolling)
+	if err != nil {
+		return HMMStability{}, err
+	}
+	fits, err := fitRollingWindows(observations, ends, opts, rolling.Window)
+	if err != nil {
+		return HMMStability{}, err
+	}
+	return assembleStability(fits, rolling), nil
+}
+
+// prepareHMMRolling 归一化并校验选项；缺省值只在这一处落地。
+func prepareHMMRolling(options HMMOptions, rolling HMMRollingOptions, asOf, observationCount int) (HMMOptions, HMMRollingOptions, error) {
+	opts, err := options.normalized()
+	if err != nil {
+		return HMMOptions{}, HMMRollingOptions{}, err
+	}
+	if asOf <= 0 || asOf > observationCount {
+		return HMMOptions{}, HMMRollingOptions{}, fmt.Errorf("%w: as-of index must be in [1, %d], got %d",
+			ErrInvalidInput, observationCount, asOf)
 	}
 	if rolling.Window == 0 {
 		rolling.Window = opts.Window
 	}
 	if rolling.Window < minObservations {
-		return HMMStability{}, fmt.Errorf("%w: a re-estimation window needs at least %d observations, got %d",
+		return HMMOptions{}, HMMRollingOptions{}, fmt.Errorf("%w: a re-estimation window needs at least %d observations, got %d",
 			ErrInsufficientData, minObservations, rolling.Window)
 	}
 	if rolling.Window > asOf {
-		return HMMStability{}, fmt.Errorf("%w: re-estimation window %d exceeds the %d observations visible at as-of %d",
+		return HMMOptions{}, HMMRollingOptions{}, fmt.Errorf("%w: re-estimation window %d exceeds the %d observations visible at as-of %d",
 			ErrInsufficientData, rolling.Window, asOf, asOf)
 	}
 	if rolling.Step < 0 {
-		return HMMStability{}, fmt.Errorf("%w: Step cannot be negative, got %d", ErrInvalidInput, rolling.Step)
+		return HMMOptions{}, HMMRollingOptions{}, fmt.Errorf("%w: Step cannot be negative, got %d", ErrInvalidInput, rolling.Step)
 	}
 	if rolling.Step == 0 {
 		rolling.Step = rolling.Window / 5
@@ -512,10 +529,14 @@ func HMMRollingStability(observations [][]float64, asOf int, options HMMOptions,
 	}
 	if !isFinite(rolling.MeanDriftThreshold) || rolling.MeanDriftThreshold <= 0 ||
 		!isFinite(rolling.TransitionDriftThreshold) || rolling.TransitionDriftThreshold <= 0 {
-		return HMMStability{}, fmt.Errorf("%w: drift thresholds must be finite and > 0, got %v / %v",
+		return HMMOptions{}, HMMRollingOptions{}, fmt.Errorf("%w: drift thresholds must be finite and > 0, got %v / %v",
 			ErrInvalidInput, rolling.MeanDriftThreshold, rolling.TransitionDriftThreshold)
 	}
+	return opts, rolling, nil
+}
 
+// rollingWindowEnds 由新到旧生成窗口终点，再反转为由旧到新。
+func rollingWindowEnds(asOf int, rolling HMMRollingOptions) ([]int, error) {
 	// Window ends, newest first, bounded so a Step of 1 over a long series does
 	// not turn a report into an unbounded refit loop.
 	const maxReestimations = 200
@@ -524,24 +545,32 @@ func HMMRollingStability(observations [][]float64, asOf int, options HMMOptions,
 		ends = append(ends, end)
 	}
 	if len(ends) < 2 {
-		return HMMStability{}, fmt.Errorf(
+		return nil, fmt.Errorf(
 			"%w: rolling re-estimation needs at least two windows, the %d observations before as-of %d hold only one window of %d",
 			ErrInsufficientData, asOf, asOf, rolling.Window)
 	}
 	for i, j := 0, len(ends)-1; i < j; i, j = i+1, j-1 {
 		ends[i], ends[j] = ends[j], ends[i]
 	}
+	return ends, nil
+}
 
-	opts.Window = rolling.Window
+// fitRollingWindows 在每个窗口终点重估一次；错误带上失败窗口的 as-of。
+func fitRollingWindows(observations [][]float64, ends []int, opts HMMOptions, window int) ([]HMMFit, error) {
+	opts.Window = window
 	fits := make([]HMMFit, len(ends))
 	for i, end := range ends {
 		fit, err := FitHMM(observations, end, opts)
 		if err != nil {
-			return HMMStability{}, fmt.Errorf("re-estimation at as-of %d: %w", end, err)
+			return nil, fmt.Errorf("re-estimation at as-of %d: %w", end, err)
 		}
 		fits[i] = fit
 	}
+	return fits, nil
+}
 
+// assembleStability 把各窗口的拟合结果压成报告，并逐对比较漂移。
+func assembleStability(fits []HMMFit, rolling HMMRollingOptions) HMMStability {
 	report := HMMStability{
 		Usable:                   true,
 		MeanDriftThreshold:       rolling.MeanDriftThreshold,
@@ -616,7 +645,7 @@ func HMMRollingStability(observations [][]float64, asOf int, options HMMOptions,
 		}
 	}
 
-	return report, nil
+	return report
 }
 
 // hmmParams is the mutable form of a fit used by the estimator. It is never
